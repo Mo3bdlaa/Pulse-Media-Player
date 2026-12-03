@@ -399,6 +399,7 @@ void matroska_segment_c::ParseTrackEntry( const KaxTrackEntry *m )
         E_CASE( KaxTrackName, tname )
         {
             free(vars.tk->fmt.psz_description);
+            vars.tk->fmt.psz_description = nullptr;
             vars.tk->fmt.psz_description = ToUTF8( UTFstring( tname ) );
             debug( vars, "Track Name=%s", vars.tk->fmt.psz_description ? vars.tk->fmt.psz_description : "(null)" );
         }
@@ -531,8 +532,7 @@ void matroska_segment_c::ParseTrackEntry( const KaxTrackEntry *m )
         E_CASE( KaxContentCompSettings, kccs )
         {
             debug( vars, "Compression Settings" );
-            delete vars.tk->p_compression_data;
-            vars.tk->p_compression_data = new KaxContentCompSettings( kccs );
+            vars.tk->p_compression_data = std::make_unique<KaxContentCompSettings>( kccs );
         }
         E_CASE( KaxTrackVideo, tkv )
         {
@@ -1123,7 +1123,17 @@ void matroska_segment_c::ParseTrackEntry( const KaxTrackEntry *m )
         }
     };
 
-    MetaDataHandlers::Dispatcher().iterate ( m->begin(), m->end(), &metadata_payload );
+    auto & dispatcher = MetaDataHandlers::Dispatcher();
+    try {
+        dispatcher.iterate ( m->begin(), m->end(), &metadata_payload );
+    }
+    catch (std::exception const& e)
+    {
+        msg_Err( &sys.demuxer, "Error when processing track data: %s",
+            e.what () );
+        delete p_track;
+        return;
+    }
 
     if( p_track->i_number == 0 )
     {
@@ -1298,12 +1308,14 @@ void matroska_segment_c::ParseInfo( KaxInfo *info )
         E_CASE( KaxMuxingApp, mapp )
         {
             free(vars.obj->psz_muxing_application);
+            vars.obj->psz_muxing_application = nullptr;
             vars.obj->psz_muxing_application = ToUTF8( UTFstring( mapp ) );
             debug( vars, "Muxing Application=%s", vars.obj->psz_muxing_application );
         }
         E_CASE( KaxWritingApp, wapp )
         {
             free(vars.obj->psz_writing_application);
+            vars.obj->psz_muxing_application = nullptr;
             vars.obj->psz_writing_application = ToUTF8( UTFstring( wapp ) );
             debug( vars, "Writing Application=%s", vars.obj->psz_writing_application );
         }
@@ -1314,6 +1326,7 @@ void matroska_segment_c::ParseInfo( KaxInfo *info )
         E_CASE( KaxTitle, title )
         {
             free(vars.obj->psz_title);
+            vars.obj->psz_title = nullptr;
             vars.obj->psz_title = ToUTF8( UTFstring( title ) );
             debug( vars, "Title=%s", vars.obj->psz_title );
         }
@@ -1977,28 +1990,29 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
             if( p_tk->i_extra_data < sizeof( WAVEFORMATEX ) )
             {
                 msg_Err( vars.p_demuxer, "missing/invalid WAVEFORMATEX" );
-                p_tk->fmt.i_codec = VLC_CODEC_UNKNOWN;
+                p_fmt->i_codec = VLC_CODEC_UNKNOWN;
             }
             else
             {
                 ONLY_FMT(AUDIO);
 
-                p_tk->fmt.audio.i_channels      = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nChannels) );
-                p_tk->fmt.audio.i_rate         = GetDWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nSamplesPerSec) );
-                p_tk->fmt.i_bitrate            = GetDWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nAvgBytesPerSec) ) * 8;
-                p_tk->fmt.audio.i_blockalign    = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nBlockAlign) );
-                p_tk->fmt.audio.i_bitspersample = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, wBitsPerSample) );
+                const unsigned i_channels    = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nChannels) );
+                p_fmt->audio.i_channels      = i_channels;
+                p_fmt->audio.i_rate          = GetDWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nSamplesPerSec) );
+                p_fmt->i_bitrate             = GetDWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nAvgBytesPerSec) ) * 8;
+                p_fmt->audio.i_blockalign    = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, nBlockAlign) );
+                p_fmt->audio.i_bitspersample = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, wBitsPerSample) );
 
-                p_tk->fmt.i_extra               = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, cbSize) );
-                if ( p_tk->fmt.i_extra > p_tk->i_extra_data - sizeof( WAVEFORMATEX ) )
-                    p_tk->fmt.i_extra = 0;
-                if( p_tk->fmt.i_extra != 0 )
+                p_fmt->i_extra               = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, cbSize) );
+                if ( p_fmt->i_extra > p_tk->i_extra_data - sizeof( WAVEFORMATEX ) )
+                    p_fmt->i_extra = 0;
+                if( p_fmt->i_extra != 0 )
                 {
-                    p_tk->fmt.p_extra = xmalloc( p_tk->fmt.i_extra );
-                    if( p_tk->fmt.p_extra )
-                        memcpy( p_tk->fmt.p_extra, p_tk->p_extra_data + sizeof(WAVEFORMATEX), p_tk->fmt.i_extra );
+                    p_fmt->p_extra = xmalloc( p_fmt->i_extra );
+                    if( p_fmt->p_extra )
+                        memcpy( p_fmt->p_extra, p_tk->p_extra_data + sizeof(WAVEFORMATEX), p_fmt->i_extra );
                     else
-                        p_tk->fmt.i_extra = 0;
+                        p_fmt->i_extra = 0;
                 }
 
                 uint16_t wFormatTag = GetWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEX, wFormatTag) );
@@ -2008,25 +2022,25 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                     GUID subFormat;
                     memcpy(&subFormat, p_tk->p_extra_data + offsetof(WAVEFORMATEXTENSIBLE, SubFormat), sizeof(GUID) );
 
-                    sf_tag_to_fourcc( &subFormat,  &p_tk->fmt.i_codec, NULL);
+                    sf_tag_to_fourcc( &subFormat,  &p_fmt->i_codec, NULL);
                     /* FIXME should we use Samples */
 
-                    if( p_tk->fmt.audio.i_channels > 2 &&
-                        ( p_tk->fmt.i_codec != VLC_CODEC_UNKNOWN ) )
+                    if( i_channels != 0 &&
+                        ( p_fmt->i_codec != VLC_CODEC_UNKNOWN ) )
                     {
                         vlc_channel_mask i_channel_mask = 0;
                         uint32_t wfextcm = GetDWLE( p_tk->p_extra_data + offsetof(WAVEFORMATEXTENSIBLE, dwChannelMask) );
                         if (wfextcm)
                         {
-                            int match;
+                            unsigned match;
                             i_channel_mask = getChannelMask( &wfextcm,
-                                                             p_tk->fmt.audio.i_channels,
+                                                             i_channels,
                                                              &match );
 
-                            if( match < p_fmt->audio.i_channels )
+                            if( match < i_channels )
                             {
-                                int i_missing = p_fmt->audio.i_channels - match;
-                                msg_Warn( vars.p_demuxer, "Trying to fill up unspecified position for %d channels", p_fmt->audio.i_channels - match );
+                                unsigned i_missing = i_channels - match;
+                                msg_Warn( vars.p_demuxer, "Trying to fill up unspecified position for %u channels", i_missing );
 
                                 static const vlc_channel_mask pi_pair[] = { AOUT_CHAN_REARLEFT|AOUT_CHAN_REARRIGHT,
                                                                     AOUT_CHAN_MIDDLELEFT|AOUT_CHAN_MIDDLERIGHT,
@@ -2042,7 +2056,7 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                                     }
                                 }
                                 /* Well fill up with what we can */
-                                for( unsigned i = 0; pi_channels_aout[i] && i_missing > 0; i++ )
+                                for( unsigned i = 0; pi_channels_aout[i] && i_missing != 0; i++ )
                                 {
                                     if( !( i_channel_mask & pi_channels_aout[i] ) )
                                     {
@@ -2051,7 +2065,7 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                                     }
                                 }
 
-                                if( i_missing > 0 )
+                                if( i_missing != 0 )
                                 {
                                     msg_Err( vars.p_demuxer, "Invalid/unsupported channel mask" );
                                     i_channel_mask = 0;
@@ -2059,7 +2073,7 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                             }
                         }
 
-                        if( i_channel_mask == 0 && p_fmt->audio.i_channels <= AOUT_CHAN_MAX )
+                        if( i_channel_mask == 0 && i_channels <= AOUT_CHAN_MAX )
                         {
                             /* A dwChannelMask of 0 tells the audio device to render the first
                              * channel to the first port on the device, the second channel to the
@@ -2073,7 +2087,13 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                                 AOUT_CHAN_LFE, AOUT_CHAN_REARLEFT, AOUT_CHAN_REARRIGHT,
                                 AOUT_CHAN_MIDDLELEFT, AOUT_CHAN_MIDDLERIGHT, AOUT_CHAN_REARCENTER };
 
-                            for( unsigned i = 0; i < p_fmt->audio.i_channels &&
+                            if ( i_channels == 1 )
+                                // the channel may not be mapped according to
+                                // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ksmedia/ns-ksmedia-waveformatextensible#remarks
+                                // but we map it as a mono track for backward compatibility
+                                i_channel_mask = AOUT_CHAN_CENTER;
+                            else
+                            for( unsigned i = 0; i < i_channels &&
                                  i < ARRAY_SIZE(pi_default_channels);
                                  i++ )
                                 i_channel_mask |= pi_default_channels[i];
@@ -2082,8 +2102,8 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
 
                         if( i_channel_mask )
                         {
-                            if ( p_tk->fmt.i_codec == VLC_FOURCC('a','r','a','w') ||
-                                 p_tk->fmt.i_codec == VLC_FOURCC('a','f','l','t') )
+                            if ( p_fmt->i_codec == VLC_FOURCC('a','r','a','w') ||
+                                 p_fmt->i_codec == VLC_FOURCC('a','f','l','t') )
                             {
                                 p_tk->i_chans_to_reorder = aout_CheckChannelReorder(
                                     pi_channels_aout, NULL,
@@ -2091,27 +2111,27 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                                     p_tk->pi_chan_table );
                             }
 
-                            p_tk->fmt.audio.i_physical_channels = i_channel_mask;
+                            p_fmt->audio.i_physical_channels = i_channel_mask;
                         }
 
-                        p_tk->fmt.i_codec = vlc_fourcc_GetCodecAudio( p_tk->fmt.i_codec,
-                                                                      p_tk->fmt.audio.i_bitspersample );
+                        p_fmt->i_codec = vlc_fourcc_GetCodecAudio( p_fmt->i_codec,
+                                                                   p_fmt->audio.i_bitspersample );
                     }
                 }
                 else
                 {
-                    wf_tag_to_fourcc( wFormatTag, &p_tk->fmt.i_codec, NULL );
+                    wf_tag_to_fourcc( wFormatTag, &p_fmt->i_codec, NULL );
                     if( wFormatTag == WAVE_FORMAT_AAC_LATM )
                     {
-                        p_tk->fmt.i_original_fourcc = VLC_FOURCC('L','A','T','M');
+                        p_fmt->i_original_fourcc = VLC_FOURCC('L','A','T','M');
                     }
                     else if( wFormatTag == WAVE_FORMAT_AAC_ADTS )
                     {
-                        p_tk->fmt.i_original_fourcc = VLC_FOURCC('A','D','T','S');
+                        p_fmt->i_original_fourcc = VLC_FOURCC('A','D','T','S');
                     }
                 }
 
-                if( p_tk->fmt.i_codec == VLC_CODEC_UNKNOWN )
+                if( p_fmt->i_codec == VLC_CODEC_UNKNOWN )
                     msg_Err( vars.p_demuxer, "Unrecognized wf tag: 0x%x", wFormatTag );
             }
             p_fmt->b_packetized = !p_fmt->audio.i_blockalign;
@@ -2305,17 +2325,19 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
 
             p_tk->fmt.i_codec = i_codec;
 
-            Cook_PrivateTrackData * p_realaudio = new Cook_PrivateTrackData(
+            std::unique_ptr<PrivateTrackData> unique_private = std::make_unique<Cook_PrivateTrackData>(
                 p_tk->p_extra_data,
                 p_tk->i_extra_data
             );
-            p_tk->p_sys = p_realaudio;
 
-            if( unlikely( !p_realaudio ) )
+            if( unlikely( !unique_private ) )
                 throw std::runtime_error ("Cook_PrivateTrackData is NULL when handling A_REAL/28_8");
 
-            if( unlikely( !p_realaudio->Init() ) )
+            if( unlikely( !unique_private->Init() ) )
                 throw std::runtime_error ("Cook_PrivateTrackData::Init() failed when handling A_REAL/28_8");
+
+            p_tk->p_sys.swap(unique_private);
+            auto p_realaudio = static_cast<const Cook_PrivateTrackData *>(p_tk->p_sys.get());
 
             if (i_codec == VLC_CODEC_COOK || i_codec == VLC_CODEC_ATRAC3)
                 p_tk->fmt.audio.i_blockalign = p_realaudio->i_subpacket_size;
