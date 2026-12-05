@@ -80,14 +80,23 @@
     [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
+- (VLCBookmarksTableViewDataSource *)bookmarksDataSource
+{
+    if (_tableViewDataSource == nil) {
+        _tableViewDataSource = [[VLCBookmarksTableViewDataSource alloc] init];
+    }
+    return _tableViewDataSource;
+}
+
 - (void)windowDidLoad
 {
     [self.window setCollectionBehavior: NSWindowCollectionBehaviorFullScreenAuxiliary];
 
-    _tableViewDataSource = [[VLCBookmarksTableViewDataSource alloc] initWithTableView:_dataTable];
+    VLCBookmarksTableViewDataSource * const dataSource = self.bookmarksDataSource;
+    dataSource.tableView = _dataTable;
     _tableViewDelegate = [[VLCBookmarksTableViewDelegate alloc] initWithBookmarksWindowController:self];
 
-    _dataTable.dataSource = _tableViewDataSource;
+    _dataTable.dataSource = dataSource;
     _dataTable.delegate = _tableViewDelegate;
     _dataTable.action = @selector(goToBookmark:);
     _dataTable.target = self;
@@ -114,12 +123,17 @@
 
 - (IBAction)toggleWindow:(id)sender
 {
-    if ([self.window isVisible])
+    if (self.window.isVisible) {
         [self.window orderOut:sender];
-    else {
-        [self.window setLevel: VLCMain.sharedInstance.voutProvider.currentStatusWindowLevel];
-        [self.window makeKeyAndOrderFront:sender];
+    } else {
+        [self showWindow:sender];
     }
+}
+
+- (void)showWindow:(id)sender
+{
+    self.window.level = VLCMain.sharedInstance.voutProvider.currentStatusWindowLevel;
+    [self.window makeKeyAndOrderFront:sender];
 }
 
 -(void)inputChangedEvent:(NSNotification *)o_notification
