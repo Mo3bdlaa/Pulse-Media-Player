@@ -1754,6 +1754,10 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                 vars.p_fmt->video.i_height= GetDWLE( &p_bih->biHeight );
                 vars.p_fmt->i_codec       = GetFOURCC( &p_bih->biCompression );
 
+                if ( vars.p_fmt->i_codec == VLC_CODEC_COOK ||
+                     vars.p_fmt->i_codec == VLC_CODEC_ATRAC3 )
+                    throw std::runtime_error ("Unsupported Cook codec in V_MS/VFW/FOURCC");
+
                 /* Very unlikely yet possible: bug #5659*/
                 const size_t min_extra = std::min(static_cast<size_t>(GetDWLE(&p_bih->biSize)),
                                                   vars.p_tk->i_extra_data);
@@ -2033,7 +2037,8 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                             i_channel_mask = getChannelMask( &wfextcm,
                                                              i_channels,
                                                              &match );
-
+                            if( wfextcm )
+                                msg_Warn( vars.p_demuxer, "Some channels are unrecognized or uselessly specified (0x%x)", wfextcm );
                             if( match < i_channels )
                             {
                                 unsigned i_missing = i_channels - match;
@@ -2088,7 +2093,7 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
                                 // the channel may not be mapped according to
                                 // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ksmedia/ns-ksmedia-waveformatextensible#remarks
                                 // but we map it as a mono track for backward compatibility
-                                i_channel_mask = AOUT_CHAN_CENTER;
+                                i_channel_mask = AOUT_CHANS_MONO;
                             else
                             for( unsigned i = 0; i < i_channels &&
                                  i < ARRAY_SIZE(pi_default_channels);
@@ -2130,6 +2135,9 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
 
                 if( p_fmt->i_codec == VLC_CODEC_UNKNOWN )
                     msg_Err( vars.p_demuxer, "Unrecognized wf tag: 0x%x", wFormatTag );
+
+                if ( p_fmt->i_codec == VLC_CODEC_COOK || p_fmt->i_codec == VLC_CODEC_ATRAC3 )
+                    throw std::runtime_error ("Unsupported Cook codec in A_MS/ACM");
             }
             p_fmt->b_packetized = !p_fmt->audio.i_blockalign;
         }
@@ -2384,6 +2392,10 @@ bool matroska_segment_c::TrackInit( mkv_track_t * p_tk )
 
             vars.p_fmt->i_cat = AUDIO_ES;
             vars.p_fmt->i_codec = GetFOURCC(vars.p_tk->p_extra_data);
+
+            if ( vars.p_fmt->i_codec == VLC_CODEC_COOK ||
+                 vars.p_fmt->i_codec == VLC_CODEC_ATRAC3 )
+                throw std::runtime_error ("Unsupported Cook codec in A_QUICKTIME/*");
 
             fill_extra_data( vars.p_tk, 0 );
         }
