@@ -113,17 +113,23 @@
 		D258AAB748924E1EB42EC706 /* VLCLibraryMusicCompactCarouselCollectionViewItem.m in Sources */ = {isa = PBXBuildFile; fileRef = D258AAB748924E1EB42EC705 /* VLCLibraryMusicCompactCarouselCollectionViewItem.m */; };
 		55C0F33A663345F693FA5DDD /* VLCLibraryMusicViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = BE9F9D59464440AC84A5B1FB /* VLCLibraryMusicViewController.m */; };
 		533B5D2C29CF94C6003DE887 /* VLCBookmarksTableViewDataSource.m in Sources */ = {isa = PBXBuildFile; fileRef = 533B5D2B29CF94C6003DE887 /* VLCBookmarksTableViewDataSource.m */; };
-		5341F14A2C9757EF003BDF0A /* VLCLibraryWindowChaptersSidebarViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 5341F1492C9757EF003BDF0A /* VLCLibraryWindowChaptersSidebarViewController.m */; };
-		5341F14D2C981B7C003BDF0A /* VLCLibraryWindowAbstractSidebarViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 5341F14C2C981B7C003BDF0A /* VLCLibraryWindowAbstractSidebarViewController.m */; };
 		5341F1502C983AF1003BDF0A /* VLCPlayerChapter.m in Sources */ = {isa = PBXBuildFile; fileRef = 5341F14F2C983AF1003BDF0A /* VLCPlayerChapter.m */; };
-		5341F1542C9865F8003BDF0A /* VLCLibraryWindowSidebarRootViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 5341F1522C9865DD003BDF0A /* VLCLibraryWindowSidebarRootViewController.m */; };
 		534D28B42DB2B3C0006869CD /* NSTableCellView+VLCAdditions.m in Sources */ = {isa = PBXBuildFile; fileRef = 534D28B32DB2B3C0006869CD /* NSTableCellView+VLCAdditions.m */; };
 		534E73E229D2EDB1009982DE /* VLCBookmarksTableViewDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 534E73E129D2EDB1009982DE /* VLCBookmarksTableViewDelegate.m */; };
 		534E73E529D2FF07009982DE /* VLCBookmark.m in Sources */ = {isa = PBXBuildFile; fileRef = 534E73E429D2FF07009982DE /* VLCBookmark.m */; };
+		EB26C2CA5CE143D7BE5ACF48 /* PIPVoutViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 707460CE07C640D9ADF15D8F /* PIPVoutViewController.m */; };
 		534E8E3A29A06325009503F8 /* VLCMainVideoViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 534E8E3929A06325009503F8 /* VLCMainVideoViewController.m */; };
 		7A6EFFEC2026101100000003 /* VLCVisualEffectView.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A6EFFEC2026101100000002 /* VLCVisualEffectView.m */; };
 		535053EE2B610C3400D7EAF2 /* VLCLoadingOverlayView.m in Sources */ = {isa = PBXBuildFile; fileRef = 535053ED2B610C3400D7EAF2 /* VLCLoadingOverlayView.m */; };
 		5350E4EE2B1B21A700F276CB /* VLCLibraryHomeViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 5350E4ED2B1B21A700F276CB /* VLCLibraryHomeViewController.m */; };
+		ED2CEC3340078611CF3812F0 /* VLCAudioPopoverController.m in Sources */ = {isa = PBXBuildFile; fileRef = 712D496FFAA0DABEE6AFA614 /* VLCAudioPopoverController.m */; };
+		9FB11FF41B59A06AA57E995B /* VLCBookmarksPopoverController.m in Sources */ = {isa = PBXBuildFile; fileRef = D6A26DC7EBB1BAC8BB8DDA70 /* VLCBookmarksPopoverController.m */; };
+		8775A88CF43617F1C66A4B51 /* VLCPlaybackAdjustmentControl.m in Sources */ = {isa = PBXBuildFile; fileRef = 96A11B5892F4EFD4654B0B4F /* VLCPlaybackAdjustmentControl.m */; };
+		EE6CC9BC2D6EF67AE612D568 /* VLCPlaybackPopoverTableView.m in Sources */ = {isa = PBXBuildFile; fileRef = 5956AE48E95958A168141469 /* VLCPlaybackPopoverTableView.m */; };
+		16EB6FB1874C122D457EB60A /* VLCPlaybackRatePopoverController.m in Sources */ = {isa = PBXBuildFile; fileRef = E8C9CFC10A971A71F976C01E /* VLCPlaybackRatePopoverController.m */; };
+		22A09E66381B0469323341FE /* VLCSubtitlesPopoverController.m in Sources */ = {isa = PBXBuildFile; fileRef = 6F60E7A9C1105E15694E8445 /* VLCSubtitlesPopoverController.m */; };
+		88135E3F7276B30D4D3F9326 /* VLCTitlesAndChaptersPopoverController.m in Sources */ = {isa = PBXBuildFile; fileRef = 171A3D8DAC6C53AED827D18A /* VLCTitlesAndChaptersPopoverController.m */; };
+		0F5B2BAC5469E90CB6AD45F7 /* VLCVideoPopoverController.m in Sources */ = {isa = PBXBuildFile; fileRef = 76C1604E3FE07E44BD5F5446 /* VLCVideoPopoverController.m */; };
 		9AE5C0932F41880100C49E68 /* VLCPlaybackSettingsPopoverController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9AE5C0952F41880100C49E68 /* VLCPlaybackSettingsPopoverController.m */; };
 		5352B37329DF29BF0011CE03 /* VLCMainVideoViewControlsBar.m in Sources */ = {isa = PBXBuildFile; fileRef = 5352B37229DF29BF0011CE03 /* VLCMainVideoViewControlsBar.m */; };
 		5352B37629E149AC0011CE03 /* VLCLibraryWindowPersistentPreferences.m in Sources */ = {isa = PBXBuildFile; fileRef = 5352B37529E149AC0011CE03 /* VLCLibraryWindowPersistentPreferences.m */; };
@@ -181,7 +187,6 @@
 		53C1EF8B2B466B13001AEEF5 /* VLCLibraryHomeViewVideoGridContainerView.m in Sources */ = {isa = PBXBuildFile; fileRef = 53C1EF852B466B13001AEEF5 /* VLCLibraryHomeViewVideoGridContainerView.m */; };
 		53C1EF8C2B466B13001AEEF5 /* VLCLibraryHomeViewStackViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 53C1EF862B466B13001AEEF5 /* VLCLibraryHomeViewStackViewController.m */; };
 		53CBE30B2C159A4D006BF2E3 /* VLCNoResultsLabel.m in Sources */ = {isa = PBXBuildFile; fileRef = 53CBE30A2C159A4D006BF2E3 /* VLCNoResultsLabel.m */; };
-		53D021352CC225C6003C008F /* VLCLibraryWindowTitlesSidebarViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 53D021332CC225C6003C008F /* VLCLibraryWindowTitlesSidebarViewController.m */; };
 		53D0213D2CC25520003C008F /* VLCPlayerTitle.m in Sources */ = {isa = PBXBuildFile; fileRef = 53D0213C2CC25520003C008F /* VLCPlayerTitle.m */; };
 		53D21A1F2BB465600085C71B /* VLCLibraryWindowPlayQueueSidebarViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 53D21A1E2BB465600085C71B /* VLCLibraryWindowPlayQueueSidebarViewController.m */; };
 		53D8ED9A2B583AAF00142EAD /* VLCLibraryModelChangeDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 53D8ED992B583AAF00142EAD /* VLCLibraryModelChangeDelegate.m */; };
@@ -413,7 +418,6 @@
 		B0C4A0032F00000100C0DE01 /* VLCLibraryCarouselView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryCarouselView.m; sourceTree = "<group>"; };
 		5317FE05294E8D1A001702F0 /* VLCLibraryCollectionViewDataSource.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryCollectionViewDataSource.h; sourceTree = "<group>"; };
 		5318F9322DBBB42D0008D9C8 /* VLCSnowShader.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = VLCSnowShader.metal; sourceTree = "<group>"; };
-		53222C002CBBDBEE00CB9FA2 /* VLCLibraryWindowSidebarChildViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryWindowSidebarChildViewController.h; sourceTree = "<group>"; };
 		532572012C3D79D80068DEC3 /* VLCLibrarySegmentBookmarkedLocation.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibrarySegmentBookmarkedLocation.h; sourceTree = "<group>"; };
 		532572022C3D79D80068DEC3 /* VLCLibrarySegmentBookmarkedLocation.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibrarySegmentBookmarkedLocation.m; sourceTree = "<group>"; };
 		532572042C3EF3710068DEC3 /* VLCLibraryWindowNavigationSidebarOutlineView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryWindowNavigationSidebarOutlineView.h; sourceTree = "<group>"; };
@@ -434,15 +438,8 @@
 		533B5D2A29CF94C6003DE887 /* VLCBookmarksTableViewDataSource.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCBookmarksTableViewDataSource.h; sourceTree = "<group>"; };
 		533B5D2B29CF94C6003DE887 /* VLCBookmarksTableViewDataSource.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCBookmarksTableViewDataSource.m; sourceTree = "<group>"; };
 		533D20432D549D2400AB146F /* VLCLibraryItemPresentingCapable.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryItemPresentingCapable.h; sourceTree = "<group>"; };
-		5341F1472C96E544003BDF0A /* VLCLibraryWindowChaptersView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = VLCLibraryWindowChaptersView.xib; sourceTree = "<group>"; };
-		5341F1482C9757EF003BDF0A /* VLCLibraryWindowChaptersSidebarViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryWindowChaptersSidebarViewController.h; sourceTree = "<group>"; };
-		5341F1492C9757EF003BDF0A /* VLCLibraryWindowChaptersSidebarViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryWindowChaptersSidebarViewController.m; sourceTree = "<group>"; };
-		5341F14B2C981B7C003BDF0A /* VLCLibraryWindowAbstractSidebarViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryWindowAbstractSidebarViewController.h; sourceTree = "<group>"; };
-		5341F14C2C981B7C003BDF0A /* VLCLibraryWindowAbstractSidebarViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryWindowAbstractSidebarViewController.m; sourceTree = "<group>"; };
 		5341F14E2C983AF1003BDF0A /* VLCPlayerChapter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCPlayerChapter.h; sourceTree = "<group>"; };
 		5341F14F2C983AF1003BDF0A /* VLCPlayerChapter.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCPlayerChapter.m; sourceTree = "<group>"; };
-		5341F1512C9865DD003BDF0A /* VLCLibraryWindowSidebarRootViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryWindowSidebarRootViewController.h; sourceTree = "<group>"; };
-		5341F1522C9865DD003BDF0A /* VLCLibraryWindowSidebarRootViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryWindowSidebarRootViewController.m; sourceTree = "<group>"; };
 		534D28B22DB2B3C0006869CD /* NSTableCellView+VLCAdditions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "NSTableCellView+VLCAdditions.h"; sourceTree = "<group>"; };
 		534D28B32DB2B3C0006869CD /* NSTableCellView+VLCAdditions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "NSTableCellView+VLCAdditions.m"; sourceTree = "<group>"; };
 		534E73E029D2EDB1009982DE /* VLCBookmarksTableViewDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCBookmarksTableViewDelegate.h; sourceTree = "<group>"; };
@@ -450,6 +447,8 @@
 		534E73E329D2FF07009982DE /* VLCBookmark.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCBookmark.h; sourceTree = "<group>"; };
 		534E73E429D2FF07009982DE /* VLCBookmark.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCBookmark.m; sourceTree = "<group>"; };
 		534E8E3729A04F95009503F8 /* VLCMainVideoView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = VLCMainVideoView.xib; sourceTree = "<group>"; };
+		3F7D03EFB9524E8E9F157D0E /* PIPVoutViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PIPVoutViewController.h; sourceTree = "<group>"; };
+		707460CE07C640D9ADF15D8F /* PIPVoutViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PIPVoutViewController.m; sourceTree = "<group>"; };
 		534E8E3829A06325009503F8 /* VLCMainVideoViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCMainVideoViewController.h; sourceTree = "<group>"; };
 		534E8E3929A06325009503F8 /* VLCMainVideoViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCMainVideoViewController.m; sourceTree = "<group>"; };
 		7A6EFFEC2026101100000001 /* VLCVisualEffectView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCVisualEffectView.h; sourceTree = "<group>"; };
@@ -458,6 +457,22 @@
 		535053ED2B610C3400D7EAF2 /* VLCLoadingOverlayView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLoadingOverlayView.m; sourceTree = "<group>"; };
 		5350E4EC2B1B21A700F276CB /* VLCLibraryHomeViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = VLCLibraryHomeViewController.h; sourceTree = "<group>"; };
 		5350E4ED2B1B21A700F276CB /* VLCLibraryHomeViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryHomeViewController.m; sourceTree = "<group>"; };
+		96CDF765FE106503246937A8 /* VLCAudioPopoverController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCAudioPopoverController.h; sourceTree = "<group>"; };
+		712D496FFAA0DABEE6AFA614 /* VLCAudioPopoverController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCAudioPopoverController.m; sourceTree = "<group>"; };
+		4734CF4BEFFB62BD206189D1 /* VLCBookmarksPopoverController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCBookmarksPopoverController.h; sourceTree = "<group>"; };
+		D6A26DC7EBB1BAC8BB8DDA70 /* VLCBookmarksPopoverController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCBookmarksPopoverController.m; sourceTree = "<group>"; };
+		5CFBAD3B660503E15D7D3B0E /* VLCPlaybackAdjustmentControl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCPlaybackAdjustmentControl.h; sourceTree = "<group>"; };
+		96A11B5892F4EFD4654B0B4F /* VLCPlaybackAdjustmentControl.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCPlaybackAdjustmentControl.m; sourceTree = "<group>"; };
+		D315E12BF7FD43B6729C0F87 /* VLCPlaybackPopoverTableView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCPlaybackPopoverTableView.h; sourceTree = "<group>"; };
+		5956AE48E95958A168141469 /* VLCPlaybackPopoverTableView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCPlaybackPopoverTableView.m; sourceTree = "<group>"; };
+		D0906399607EB7B3104283A3 /* VLCPlaybackRatePopoverController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCPlaybackRatePopoverController.h; sourceTree = "<group>"; };
+		E8C9CFC10A971A71F976C01E /* VLCPlaybackRatePopoverController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCPlaybackRatePopoverController.m; sourceTree = "<group>"; };
+		A4D7DC6DED76C926B0CD6380 /* VLCSubtitlesPopoverController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCSubtitlesPopoverController.h; sourceTree = "<group>"; };
+		6F60E7A9C1105E15694E8445 /* VLCSubtitlesPopoverController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCSubtitlesPopoverController.m; sourceTree = "<group>"; };
+		5EF9DB574C6E7C71EC5878C2 /* VLCTitlesAndChaptersPopoverController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCTitlesAndChaptersPopoverController.h; sourceTree = "<group>"; };
+		171A3D8DAC6C53AED827D18A /* VLCTitlesAndChaptersPopoverController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCTitlesAndChaptersPopoverController.m; sourceTree = "<group>"; };
+		B0B90DC14F2858B393848FE4 /* VLCVideoPopoverController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCVideoPopoverController.h; sourceTree = "<group>"; };
+		76C1604E3FE07E44BD5F5446 /* VLCVideoPopoverController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCVideoPopoverController.m; sourceTree = "<group>"; };
 		9AE5C0942F41880100C49E68 /* VLCPlaybackSettingsPopoverController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCPlaybackSettingsPopoverController.h; sourceTree = "<group>"; };
 		9AE5C0952F41880100C49E68 /* VLCPlaybackSettingsPopoverController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCPlaybackSettingsPopoverController.m; sourceTree = "<group>"; };
 		5352B37129DF29BF0011CE03 /* VLCMainVideoViewControlsBar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCMainVideoViewControlsBar.h; sourceTree = "<group>"; };
@@ -557,7 +572,6 @@
 		539F116C29F9785C00F13460 /* VLCMainVideoViewAudioMediaDecorativeView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCMainVideoViewAudioMediaDecorativeView.m; sourceTree = "<group>"; };
 		53A1F1152AB7168000686BAA /* VLCLibraryAllAudioGroupsMediaLibraryItem.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryAllAudioGroupsMediaLibraryItem.h; sourceTree = "<group>"; };
 		53A1F1162AB7168000686BAA /* VLCLibraryAllAudioGroupsMediaLibraryItem.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryAllAudioGroupsMediaLibraryItem.m; sourceTree = "<group>"; };
-		53A5021D2C9ADFF3000C3CD3 /* VLCLibraryWindowSidebarRootView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = VLCLibraryWindowSidebarRootView.xib; sourceTree = "<group>"; };
 		53A5E83C2CFE16E9008B33C1 /* VLCLibraryCollectionView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryCollectionView.h; sourceTree = "<group>"; };
 		53A5E83D2CFE16E9008B33C1 /* VLCLibraryCollectionView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryCollectionView.m; sourceTree = "<group>"; };
 		53A8F9CF2A7E1E6300BC11BF /* VLCLibraryPlaylistViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryPlaylistViewController.h; sourceTree = "<group>"; };
@@ -581,9 +595,6 @@
 		53C1EF8A2B466B13001AEEF5 /* VLCLibraryHomeViewStackViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = VLCLibraryHomeViewStackViewController.h; sourceTree = "<group>"; };
 		53CBE3092C159A4D006BF2E3 /* VLCNoResultsLabel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCNoResultsLabel.h; sourceTree = "<group>"; };
 		53CBE30A2C159A4D006BF2E3 /* VLCNoResultsLabel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCNoResultsLabel.m; sourceTree = "<group>"; };
-		53D021322CC225C6003C008F /* VLCLibraryWindowTitlesSidebarViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibraryWindowTitlesSidebarViewController.h; sourceTree = "<group>"; };
-		53D021332CC225C6003C008F /* VLCLibraryWindowTitlesSidebarViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryWindowTitlesSidebarViewController.m; sourceTree = "<group>"; };
-		53D021362CC22852003C008F /* VLCLibraryWindowTitlesView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = VLCLibraryWindowTitlesView.xib; sourceTree = "<group>"; };
 		53D0213B2CC25520003C008F /* VLCPlayerTitle.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCPlayerTitle.h; sourceTree = "<group>"; };
 		53D0213C2CC25520003C008F /* VLCPlayerTitle.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCPlayerTitle.m; sourceTree = "<group>"; };
 		53D21A1B2BB428A20085C71B /* VLCLibraryWindowNavigationSidebarView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = VLCLibraryWindowNavigationSidebarView.xib; sourceTree = "<group>"; };
@@ -857,7 +868,10 @@
 		6BF093F81EE0182B0049D8B0 /* VLCTimeField.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = VLCTimeField.m; sourceTree = "<group>"; };
 		6BF557CF1E4E0E2500C03C9D /* VLCPauseTemplate.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; name = VLCPauseTemplate.pdf; path = "Button-Icons/VLCPauseTemplate.pdf"; sourceTree = "<group>"; };
 		6BF56C3D1FCF00AF004A411A /* audiotoolbox_midi.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = audiotoolbox_midi.c; path = ../../../modules/codec/audiotoolbox_midi.c; sourceTree = "<group>"; };
-		6CEA55642C6BA1BE00CCC2E7 /* PIPSPI.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PIPSPI.h; sourceTree = "<group>"; };
+		C3195541DE24499295AAFBBD /* PIPPlaybackState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PIPPlaybackState.h; sourceTree = "<group>"; };
+		A7D27CEF49C34452BADE0C75 /* PIPMutablePlaybackState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PIPMutablePlaybackState.h; sourceTree = "<group>"; };
+		6CEA55642C6BA1BE00CCC2E7 /* PIPViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PIPViewController.h; sourceTree = "<group>"; };
+		B15B86EA69934871BC5FE38C /* PIPViewControllerDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PIPViewControllerDelegate.h; sourceTree = "<group>"; };
 		6D5808A088720BC2986BC910 /* VLCLibrarySearchProvider.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VLCLibrarySearchProvider.h; sourceTree = "<group>"; };
 		70A680A6C14EB22B21A841EB /* NSMenuItem+VLCAdditions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "NSMenuItem+VLCAdditions.h"; sourceTree = "<group>"; };
 		73D8654B37CD0BB7DF30F6E8 /* VLCLibraryHeaderCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VLCLibraryHeaderCell.m; sourceTree = "<group>"; };
@@ -1316,6 +1330,8 @@
 		1C1ED5052204AA5800811EC0 /* video */ = {
 			isa = PBXGroup;
 			children = (
+				3F7D03EFB9524E8E9F157D0E /* PIPVoutViewController.h */,
+				707460CE07C640D9ADF15D8F /* PIPVoutViewController.m */,
 				534E8E3829A06325009503F8 /* VLCMainVideoViewController.h */,
 				534E8E3929A06325009503F8 /* VLCMainVideoViewController.m */,
 				A42F100229F9785C00F13460 /* VLCLyricEntry.h */,
@@ -1444,6 +1460,22 @@
 			children = (
 				1C1ED51D2205AC6B00811EC0 /* VLCControlsBarCommon.h */,
 				E0382C01160BA09E0031D7FF /* VLCControlsBarCommon.m */,
+				96CDF765FE106503246937A8 /* VLCAudioPopoverController.h */,
+				712D496FFAA0DABEE6AFA614 /* VLCAudioPopoverController.m */,
+				4734CF4BEFFB62BD206189D1 /* VLCBookmarksPopoverController.h */,
+				D6A26DC7EBB1BAC8BB8DDA70 /* VLCBookmarksPopoverController.m */,
+				5CFBAD3B660503E15D7D3B0E /* VLCPlaybackAdjustmentControl.h */,
+				96A11B5892F4EFD4654B0B4F /* VLCPlaybackAdjustmentControl.m */,
+				D315E12BF7FD43B6729C0F87 /* VLCPlaybackPopoverTableView.h */,
+				5956AE48E95958A168141469 /* VLCPlaybackPopoverTableView.m */,
+				D0906399607EB7B3104283A3 /* VLCPlaybackRatePopoverController.h */,
+				E8C9CFC10A971A71F976C01E /* VLCPlaybackRatePopoverController.m */,
+				A4D7DC6DED76C926B0CD6380 /* VLCSubtitlesPopoverController.h */,
+				6F60E7A9C1105E15694E8445 /* VLCSubtitlesPopoverController.m */,
+				5EF9DB574C6E7C71EC5878C2 /* VLCTitlesAndChaptersPopoverController.h */,
+				171A3D8DAC6C53AED827D18A /* VLCTitlesAndChaptersPopoverController.m */,
+				B0B90DC14F2858B393848FE4 /* VLCVideoPopoverController.h */,
+				76C1604E3FE07E44BD5F5446 /* VLCVideoPopoverController.m */,
 				9AE5C0942F41880100C49E68 /* VLCPlaybackSettingsPopoverController.h */,
 				9AE5C0952F41880100C49E68 /* VLCPlaybackSettingsPopoverController.m */,
 				5352B37129DF29BF0011CE03 /* VLCMainVideoViewControlsBar.h */,
@@ -1737,10 +1769,6 @@
 				536EFBF4295BCB8300F4CB13 /* VLCLibraryUIUnits.m */,
 				7D713D302201AE350042BEB7 /* VLCLibraryWindow.h */,
 				7D713D312201AE350042BEB7 /* VLCLibraryWindow.m */,
-				5341F14B2C981B7C003BDF0A /* VLCLibraryWindowAbstractSidebarViewController.h */,
-				5341F14C2C981B7C003BDF0A /* VLCLibraryWindowAbstractSidebarViewController.m */,
-				5341F1482C9757EF003BDF0A /* VLCLibraryWindowChaptersSidebarViewController.h */,
-				5341F1492C9757EF003BDF0A /* VLCLibraryWindowChaptersSidebarViewController.m */,
 				5362550B293FD639005D64FA /* VLCLibraryWindowController.h */,
 				5362550C293FD639005D64FA /* VLCLibraryWindowController.m */,
 				532572042C3EF3710068DEC3 /* VLCLibraryWindowNavigationSidebarOutlineView.h */,
@@ -1751,13 +1779,8 @@
 				5352B37529E149AC0011CE03 /* VLCLibraryWindowPersistentPreferences.m */,
 				53D21A1D2BB465600085C71B /* VLCLibraryWindowPlayQueueSidebarViewController.h */,
 				53D21A1E2BB465600085C71B /* VLCLibraryWindowPlayQueueSidebarViewController.m */,
-				53222C002CBBDBEE00CB9FA2 /* VLCLibraryWindowSidebarChildViewController.h */,
-				5341F1512C9865DD003BDF0A /* VLCLibraryWindowSidebarRootViewController.h */,
-				5341F1522C9865DD003BDF0A /* VLCLibraryWindowSidebarRootViewController.m */,
 				53F0209F2A91115D00E79705 /* VLCLibraryWindowSplitViewController.h */,
 				53F020A02A91115D00E79705 /* VLCLibraryWindowSplitViewController.m */,
-				53D021322CC225C6003C008F /* VLCLibraryWindowTitlesSidebarViewController.h */,
-				53D021332CC225C6003C008F /* VLCLibraryWindowTitlesSidebarViewController.m */,
 				53F020A22A91D4A100E79705 /* VLCLibraryWindowToolbarDelegate.h */,
 				53F020A32A91D4A100E79705 /* VLCLibraryWindowToolbarDelegate.m */,
 				53BDE19D2D5C8D1C00254560 /* VLCMediaLibraryFolderObserver.h */,
@@ -2216,7 +2239,10 @@
 		6CEA55632C6BA14300CCC2E7 /* private */ = {
 			isa = PBXGroup;
 			children = (
-				6CEA55642C6BA1BE00CCC2E7 /* PIPSPI.h */,
+				C3195541DE24499295AAFBBD /* PIPPlaybackState.h */,
+				A7D27CEF49C34452BADE0C75 /* PIPMutablePlaybackState.h */,
+				6CEA55642C6BA1BE00CCC2E7 /* PIPViewController.h */,
+				B15B86EA69934871BC5FE38C /* PIPViewControllerDelegate.h */,
 			);
 			path = private;
 			sourceTree = "<group>";
@@ -2493,11 +2519,8 @@
 				7D0F64002201F66D00FDB91F /* VLCPlayQueueTableCellView.xib */,
 				6B82241A1E4D2A9000833BE1 /* VLCStatusBarIconMainMenu.xib */,
 				7D713D332201BB130042BEB7 /* VLCLibraryWindow.xib */,
-				5341F1472C96E544003BDF0A /* VLCLibraryWindowChaptersView.xib */,
-				53D021362CC22852003C008F /* VLCLibraryWindowTitlesView.xib */,
 				53D21A1B2BB428A20085C71B /* VLCLibraryWindowNavigationSidebarView.xib */,
 				53D21A1C2BB428F00085C71B /* VLCLibraryWindowPlayQueueView.xib */,
-				53A5021D2C9ADFF3000C3CD3 /* VLCLibraryWindowSidebarRootView.xib */,
 			);
 			name = XIBs;
 			path = ../../../modules/gui/macosx/UI;
@@ -2611,8 +2634,15 @@
 				1CCC88F62078A3D500E5626F /* VLCInformationWindow.xib in Sources */,
 				539BA79F298C726200918C36 /* VLCAspectRatioRetainingVideoWindow.m in Sources */,
 				7DFFF90123682D4800C8B0C9 /* VLCDetachedAudioWindow.m in Sources */,
-				5341F14D2C981B7C003BDF0A /* VLCLibraryWindowAbstractSidebarViewController.m in Sources */,
 				7D66D4392200C5B80040D04A /* VLCVideoFilterHelper.m in Sources */,
+				ED2CEC3340078611CF3812F0 /* VLCAudioPopoverController.m in Sources */,
+				9FB11FF41B59A06AA57E995B /* VLCBookmarksPopoverController.m in Sources */,
+				8775A88CF43617F1C66A4B51 /* VLCPlaybackAdjustmentControl.m in Sources */,
+				EE6CC9BC2D6EF67AE612D568 /* VLCPlaybackPopoverTableView.m in Sources */,
+				16EB6FB1874C122D457EB60A /* VLCPlaybackRatePopoverController.m in Sources */,
+				22A09E66381B0469323341FE /* VLCSubtitlesPopoverController.m in Sources */,
+				88135E3F7276B30D4D3F9326 /* VLCTitlesAndChaptersPopoverController.m in Sources */,
+				0F5B2BAC5469E90CB6AD45F7 /* VLCVideoPopoverController.m in Sources */,
 				9AE5C0932F41880100C49E68 /* VLCPlaybackSettingsPopoverController.m in Sources */,
 				5352B37329DF29BF0011CE03 /* VLCMainVideoViewControlsBar.m in Sources */,
 				7D445D812202524000263D34 /* VLCPlayQueueController.m in Sources */,
@@ -2620,7 +2650,6 @@
 				7DFBDCDF226CED7200B700A5 /* VLCLocalMediaSource.m in Sources */,
 				7DFBDCE2226CED7200B700A5 /* VLCLocalMediaSourceNodeObservation.m in Sources */,
 				536283F2291146BC00640C15 /* VLCLibraryCollectionViewMediaItemListSupplementaryDetailView.m in Sources */,
-				5341F1542C9865F8003BDF0A /* VLCLibraryWindowSidebarRootViewController.m in Sources */,
 				6BAF886024DB1CEA001044C8 /* VLCSystemVolume.m in Sources */,
 				1CCC88F72078A3D500E5626F /* ConvertAndSave.xib in Sources */,
 				1CCC88F82078A3D500E5626F /* CoreDialogs.xib in Sources */,
@@ -2650,12 +2679,12 @@
 				3D46D70D2E1C023F00741E96 /* VLCLibraryRatingIndicator.m in Sources */,
 				537040DF2DD848440030ABF5 /* VLCPlaybackEndViewController.m in Sources */,
 				7DE7232E22A51F8D00D72616 /* VLCPositionFormatter.m in Sources */,
+				EB26C2CA5CE143D7BE5ACF48 /* PIPVoutViewController.m in Sources */,
 				534E8E3A29A06325009503F8 /* VLCMainVideoViewController.m in Sources */,
 				531062112CE1CB520087F863 /* VLCLibraryHomeViewActionsView.m in Sources */,
 				536EFBF5295BCB8300F4CB13 /* VLCLibraryUIUnits.m in Sources */,
 				1CCC89032078A3D500E5626F /* SimplePreferences.xib in Sources */,
 				530F32B32C8C757600233C03 /* VLCLibraryAbstractSegmentViewController.m in Sources */,
-				53D021352CC225C6003C008F /* VLCLibraryWindowTitlesSidebarViewController.m in Sources */,
 				7DE82E7922843781002D341A /* VLCLibraryAlbumTableCellView.m in Sources */,
 				7D67318622C8F4060000AD40 /* VLCMediaSourceCollectionViewItem.m in Sources */,
 				536283F0291146BC00640C15 /* VLCLibraryTableView.m in Sources */,
@@ -2669,7 +2698,6 @@
 				F5889017DAC54738A2910603 /* VLCLibraryContainerMediaItemsDataSource.m in Sources */,
 				5307A6F52967859F001E0C6A /* NSImage+VLCAdditions.m in Sources */,
 				53A5E83E2CFE16E9008B33C1 /* VLCLibraryCollectionView.m in Sources */,
-				5341F14A2C9757EF003BDF0A /* VLCLibraryWindowChaptersSidebarViewController.m in Sources */,
 				1CCC89042078A3D500E5626F /* StreamOutput.xib in Sources */,
 				1CCC89052078A3D500E5626F /* TextfieldPanel.xib in Sources */,
 				1CCC89062078A3D500E5626F /* TimeSelectionPanel.xib in Sources */,

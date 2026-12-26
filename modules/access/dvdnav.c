@@ -536,42 +536,6 @@ bailout:
 }
 
 /*****************************************************************************
- * StreamProbeDVD: very weak probing that avoids going too often into a dvdnav_open()
- *****************************************************************************/
-static int StreamProbeDVD( stream_t *s )
-{
-    /* first sector should be filled with zeros */
-    ssize_t i_peek;
-    const uint8_t *p_peek;
-    i_peek = vlc_stream_Peek( s, &p_peek, 2048 );
-    if( i_peek < 512 ) {
-        return VLC_EGENERIC;
-    }
-    while (i_peek > 0) {
-        if (p_peek[ --i_peek ]) {
-            return VLC_EGENERIC;
-        }
-    }
-
-    /* ISO 9660 volume descriptor */
-    char iso_dsc[6];
-    if( vlc_stream_Seek( s, 0x8000 + 1 ) != VLC_SUCCESS
-     || vlc_stream_Read( s, iso_dsc, sizeof (iso_dsc) ) < (int)sizeof (iso_dsc)
-     || memcmp( iso_dsc, "CD001\x01", 6 ) )
-        return VLC_EGENERIC;
-
-    /* Try to find the anchor (2 bytes at LBA 256) */
-    uint16_t anchor;
-
-    if( vlc_stream_Seek( s, 256 * DVD_VIDEO_LB_LEN ) == VLC_SUCCESS
-     && vlc_stream_Read( s, &anchor, 2 ) == 2
-     && GetWLE( &anchor ) == 2 )
-        return VLC_SUCCESS;
-    else
-        return VLC_EGENERIC;
-}
-
-/*****************************************************************************
  * dvdnav stream callbacks
  *****************************************************************************/
 static int stream_cb_seek( void *demux, uint64_t pos )
@@ -596,7 +560,7 @@ static int DemuxOpen ( vlc_object_t *p_this )
     if( p_demux->psz_name != NULL && !strncmp(p_demux->psz_name, "dvd", 3) )
         forced = true;
 
-    /* StreamProbeDVD need FASTSEEK, but if dvd is forced, we don't probe thus
+    /* DiscProbeDVDStream need FASTSEEK, but if dvd is forced, we don't probe thus
      * don't need fastseek */
     vlc_stream_Control( p_demux->s, forced ? STREAM_CAN_SEEK : STREAM_CAN_FASTSEEK,
                     &b_seekable );
@@ -604,7 +568,7 @@ static int DemuxOpen ( vlc_object_t *p_this )
         return VLC_EGENERIC;
 
     /* Try some simple probing to avoid going through dvdnav_open too often */
-    if( !forced && StreamProbeDVD( p_demux->s ) != VLC_SUCCESS )
+    if( !forced && DiscProbeDVDStream( p_demux->s ) != VLC_SUCCESS )
         return VLC_EGENERIC;
 
     static dvdnav_stream_cb stream_cb =
@@ -1871,13 +1835,25 @@ static void ESNew( demux_t *p_demux, int i_id )
                 b_select = true;
             }
 
-            /* Audio track description from code_extension */
+            /* Audio track description from karaoke info or code_extension */
             audio_attr_t audio_attr;
             if( dvdnav_get_audio_attr( p_sys->dvdnav, i_audio, &audio_attr )
                 == DVDNAV_STATUS_OK )
             {
-                    if( audio_attr.code_extension < ARRAY_SIZE(dvd_audio_code_ext)
-                    && dvd_audio_code_ext[audio_attr.code_extension] )
+                bool b_karaoke_vts = false;
+                audio_attr_t other;
+                for( uint8_t i = 0; i < 8 && !b_karaoke_vts; i++ )
+                    b_karaoke_vts =
+                        dvdnav_get_audio_logical_stream( p_sys->dvdnav, i ) >= 0
+                     && dvdnav_get_audio_attr( p_sys->dvdnav, i, &other )
+                            == DVDNAV_STATUS_OK
+                     && other.application_mode == DVD_AUDIO_APP_MODE_KARAOKE;
+
+                tk->fmt.psz_description =
+                    dvd_karaoke_description( &audio_attr, b_karaoke_vts );
+                if( tk->fmt.psz_description == NULL
+                 && audio_attr.code_extension < ARRAY_SIZE(dvd_audio_code_ext)
+                 && dvd_audio_code_ext[audio_attr.code_extension] )
                     tk->fmt.psz_description =
                         strdup( vlc_gettext( dvd_audio_code_ext[audio_attr.code_extension] ) );
             }

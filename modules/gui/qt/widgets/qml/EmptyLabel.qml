@@ -22,11 +22,16 @@ import QtQuick.Templates as T
 import VLC.Style
 import VLC.Widgets as Widgets
 
-T.Control {
+T.Pane {
     id: root
 
     // Properties
-    padding: VLCStyle.margin_normal
+    property real heightLimit: parent?.height ?? Number.MAX_VALUE
+    property bool compact: heightLimit < Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                                  cover.height + spacing + column.implicitHeight
+                                                  + 2 * VLCStyle.margin_normal) + VLCStyle.margin_normal
+
+    padding: compact ? VLCStyle.margin_small : VLCStyle.margin_normal
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -55,18 +60,15 @@ T.Control {
 
     // Children
 
-    readonly property ColorContext colorContext: ColorContext {
-        id: theme
-        colorSet: ColorContext.View
-    }
+    Theme.colorSet: Theme.View
 
     contentItem: Column {
-        id: column
-
         spacing: root.spacing
 
         ScaledImage {
             id: cover
+
+            visible: !root.compact
 
             anchors.horizontalCenter: parent.horizontalCenter
 
@@ -80,20 +82,25 @@ T.Control {
             }
         }
 
-        T.Label {
-            id: label
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+        Column {
+            id: column
 
             anchors.horizontalCenter: parent.horizontalCenter
+            spacing: root.spacing
 
-            focus: false
+            T.Label {
+                id: label
 
-            color: theme.fg.primary
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                anchors.horizontalCenter: parent.horizontalCenter
 
-            font.pixelSize: VLCStyle.fontSize_xxlarge
-            font.weight: Font.DemiBold
+                focus: false
+                color: root.Theme.fg.primary
+
+                font.pixelSize: VLCStyle.fontSize_xxlarge
+                font.weight: Font.DemiBold
+            }
         }
     }
 }
