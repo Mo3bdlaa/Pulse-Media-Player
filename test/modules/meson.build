@@ -6,6 +6,16 @@ vlc_tests += {
     'module_depends' : vlc_plugins_targets.keys()
 }
 
+if avformat_dep.found()
+vlc_tests += {
+    'name' : 'test_modules_demux_avformat',
+    'sources' : files('demux/avformat.c'),
+    'suite' : ['modules', 'test_modules'],
+    'link_with' : [libvlc, libvlccore],
+    'module_depends' : ['avformat']
+}
+endif
+
 vlc_tests += {
     'name' : 'test_modules_lua_playlist_parser',
     'sources' : files('lua/playlist_parser.c'),
@@ -134,6 +144,16 @@ vlc_tests += {
 }
 
 vlc_tests += {
+    'name' : 'test_modules_demux_mpeg4_iod',
+    'sources' : files(
+        'demux/mpeg4_iod.c',
+        '../../modules/demux/mpeg/mpeg4_iod.c',
+        '../../modules/demux/mpeg/mpeg4_iod.h'),
+    'suite' : ['modules', 'test_modules'],
+    'link_with' : [libvlc, libvlccore],
+}
+
+vlc_tests += {
     'name' : 'test_modules_ts_pes',
     'sources' : files(
         'demux/ts_pes.c',
@@ -143,6 +163,16 @@ vlc_tests += {
     'link_with' : [libvlc, libvlccore],
     'module_depends' : vlc_plugins_targets.keys()
 }
+
+if libxml2_dep.found()
+vlc_tests += {
+    'name' : 'test_modules_playlist_podcast',
+    'sources' : files('demux/playlist/podcast.c'),
+    'suite' : ['modules', 'test_modules'],
+    'link_with' : [libvlc, libvlccore],
+    'module_depends' : ['playlist', 'xml'],
+}
+endif
 
 vlc_tests += {
     'name' : 'test_modules_codec_hxxx_helper',
@@ -189,6 +219,14 @@ vlc_tests += {
 }
 
 vlc_tests += {
+    'name' : 'test_modules_codec_avcodec',
+    'sources' : files('codec/avcodec.c', '../src/input/decoder.c'),
+    'suite' : ['modules', 'test_modules'],
+    'link_with' : [libvlc, libvlccore],
+    'module_depends' : ['avcodec', 'packetizer_copy', 'packetizer_h264']
+}
+
+vlc_tests += {
     'name' : 'test_modules_video_output_opengl_filters',
     'sources' : files(
         'video_output/opengl/filters.c',
@@ -223,7 +261,44 @@ vlc_tests += {
         '../../modules/video_output/opengl/importer.h'),
     'suite' : ['modules', 'test_modules'],
     'link_with' : [libvlc, libvlccore, libvlc_opengles],
-    'c_args' : ['-DVLC_TEST_OPENGL_API=VLC_OPENGL_ES2'],
+    'c_args' : ['-DVLC_TEST_OPENGL_API=VLC_OPENGL_ES2', '-DUSE_OPENGL_ES2'],
+    'dependencies' : [opengles2_headers],
+    'module_depends' : vlc_plugins_targets.keys(),
+    'enabled' : opengles2_dep.found(),
+}
+
+vlc_tests += {
+    'name' : 'test_modules_video_output_opengl_vout_helper',
+    'sources' : files(
+        'video_output/opengl/vout_helper.c',
+        '../../modules/video_output/opengl/vout_helper.c',
+        '../../modules/video_output/opengl/vout_helper.h',
+        '../../modules/video_output/opengl/renderer.c',
+        '../../modules/video_output/opengl/renderer.h',
+        '../../modules/video_output/opengl/sub_renderer.c',
+        '../../modules/video_output/opengl/sub_renderer.h'),
+    'suite' : ['modules', 'test_modules'],
+    'link_with' : [libvlc, libvlccore, libvlc_opengl],
+    'c_args' : ['-DVLC_TEST_OPENGL_API=VLC_OPENGL'],
+    'dependencies' : [m_lib],
+    'module_depends' : vlc_plugins_targets.keys(),
+    'enabled' : opengl_dep.found(),
+}
+
+vlc_tests += {
+    'name' : 'test_modules_video_output_opengl_es2_vout_helper',
+    'sources' : files(
+        'video_output/opengl/vout_helper.c',
+        '../../modules/video_output/opengl/vout_helper.c',
+        '../../modules/video_output/opengl/vout_helper.h',
+        '../../modules/video_output/opengl/renderer.c',
+        '../../modules/video_output/opengl/renderer.h',
+        '../../modules/video_output/opengl/sub_renderer.c',
+        '../../modules/video_output/opengl/sub_renderer.h'),
+    'suite' : ['modules', 'test_modules'],
+    'link_with' : [libvlc, libvlccore, libvlc_opengles],
+    'c_args' : ['-DVLC_TEST_OPENGL_API=VLC_OPENGL_ES2', '-DUSE_OPENGL_ES2'],
+    'dependencies' : [opengles2_headers, m_lib],
     'module_depends' : vlc_plugins_targets.keys(),
     'enabled' : opengles2_dep.found(),
 }

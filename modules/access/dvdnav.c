@@ -168,6 +168,9 @@ typedef struct
 
     vlc_mutex_t event_lock;
     es_out_id_t *spu_es;
+    /* logical to physical subtitle stream map the tracks were named from */
+    int8_t      spu_map[32];
+    bool        b_spu_map;
 
     /* palette for menus */
     uint32_t clut[VIDEO_PALETTE_CLUT_COUNT];
@@ -220,6 +223,8 @@ static void ESSubtitleUpdate( demux_t * );
 static void ButtonUpdate( demux_t *, bool );
 
 static void ESNew( demux_t *, int );
+static void ESDel( demux_t *, ps_track_t * );
+static void ESSubtitleNewAll( demux_t * );
 static int ProbeDVD( const char * );
 
 static char *DemuxGetLanguageCode( demux_t *p_demux, const char *psz_var );
@@ -536,42 +541,6 @@ bailout:
 }
 
 /*****************************************************************************
- * StreamProbeDVD: very weak probing that avoids going too often into a dvdnav_open()
- *****************************************************************************/
-static int StreamProbeDVD( stream_t *s )
-{
-    /* first sector should be filled with zeros */
-    ssize_t i_peek;
-    const uint8_t *p_peek;
-    i_peek = vlc_stream_Peek( s, &p_peek, 2048 );
-    if( i_peek < 512 ) {
-        return VLC_EGENERIC;
-    }
-    while (i_peek > 0) {
-        if (p_peek[ --i_peek ]) {
-            return VLC_EGENERIC;
-        }
-    }
-
-    /* ISO 9660 volume descriptor */
-    char iso_dsc[6];
-    if( vlc_stream_Seek( s, 0x8000 + 1 ) != VLC_SUCCESS
-     || vlc_stream_Read( s, iso_dsc, sizeof (iso_dsc) ) < (int)sizeof (iso_dsc)
-     || memcmp( iso_dsc, "CD001\x01", 6 ) )
-        return VLC_EGENERIC;
-
-    /* Try to find the anchor (2 bytes at LBA 256) */
-    uint16_t anchor;
-
-    if( vlc_stream_Seek( s, 256 * DVD_VIDEO_LB_LEN ) == VLC_SUCCESS
-     && vlc_stream_Read( s, &anchor, 2 ) == 2
-     && GetWLE( &anchor ) == 2 )
-        return VLC_SUCCESS;
-    else
-        return VLC_EGENERIC;
-}
-
-/*****************************************************************************
  * dvdnav stream callbacks
  *****************************************************************************/
 static int stream_cb_seek( void *demux, uint64_t pos )
@@ -596,7 +565,7 @@ static int DemuxOpen ( vlc_object_t *p_this )
     if( p_demux->psz_name != NULL && !strncmp(p_demux->psz_name, "dvd", 3) )
         forced = true;
 
-    /* StreamProbeDVD need FASTSEEK, but if dvd is forced, we don't probe thus
+    /* DiscProbeDVDStream need FASTSEEK, but if dvd is forced, we don't probe thus
      * don't need fastseek */
     vlc_stream_Control( p_demux->s, forced ? STREAM_CAN_SEEK : STREAM_CAN_FASTSEEK,
                     &b_seekable );
@@ -604,7 +573,7 @@ static int DemuxOpen ( vlc_object_t *p_this )
         return VLC_EGENERIC;
 
     /* Try some simple probing to avoid going through dvdnav_open too often */
-    if( !forced && StreamProbeDVD( p_demux->s ) != VLC_SUCCESS )
+    if( !forced && DiscProbeDVDStream( p_demux->s ) != VLC_SUCCESS )
         return VLC_EGENERIC;
 
     static dvdnav_stream_cb stream_cb =
@@ -1144,13 +1113,7 @@ static int Demux( demux_t *p_demux )
             /* Update color lookup table (16 *uint32_t in packet) */
             memcpy( p_sys->clut, packet, sizeof( p_sys->clut ) );
 
-            /* HACK to get the SPU tracks registered in the right order */
-            for( int i = 0; i < 0x1f; i++ )
-            {
-                if( dvdnav_spu_stream_to_lang( p_sys->dvdnav, i ) != 0xffff )
-                    ESNew( p_demux, PS_SPU_ID_OFFSET + i );
-            }
-            /* END HACK */
+            ESSubtitleNewAll( p_demux );
         }
         break;
     }
@@ -1159,7 +1122,6 @@ static int Demux( demux_t *p_demux )
     {
         dvdnav_spu_stream_change_event_t *event =
             (dvdnav_spu_stream_change_event_t*)packet;
-        int i;
 
         msg_Dbg( p_demux, "DVDNAV_SPU_STREAM_CHANGE" );
         msg_Dbg( p_demux, "     - physical_wide=%d",
@@ -1172,13 +1134,7 @@ static int Demux( demux_t *p_demux )
         ESSubtitleUpdate( p_demux );
         p_sys->b_spu_change = true;
 
-        /* HACK to get the SPU tracks registered in the right order */
-        for( i = 0; i < 0x1f; i++ )
-        {
-            if( dvdnav_spu_stream_to_lang( p_sys->dvdnav, i ) != 0xffff )
-                ESNew( p_demux, PS_SPU_ID_OFFSET + i );
-        }
-        /* END HACK */
+        ESSubtitleNewAll( p_demux );
         break;
     }
 
@@ -1207,26 +1163,8 @@ static int Demux( demux_t *p_demux )
         p_sys->i_step_part = 0;
 
         for( int i = 0; i < PS_TK_COUNT; i++ )
-        {
-            ps_track_t *tk = &p_sys->tk[i];
-            if( tk->b_configured )
-            {
-                es_format_Clean( &tk->fmt );
-                if( tk->es )
-                {
-                    if( tk->es == p_sys->spu_es )
-                    {
-                        vlc_mutex_lock( &p_sys->event_lock );
-                        p_sys->spu_es = NULL;
-                        p_sys->highlight.b_pending = false;
-                        vlc_mutex_unlock( &p_sys->event_lock );
-                    }
-                    es_out_Del( p_sys->p_tf_out, tk->es );
-                    tk->es = NULL;
-                }
-            }
-            tk->b_configured = false;
-        }
+            ESDel( p_demux, &p_sys->tk[i] );
+        p_sys->b_spu_map = false;
 
         ResetPcr( p_sys );
 
@@ -1818,6 +1756,59 @@ static void DemuxForceStill( demux_t *p_demux )
         p_sys->b_wait_empty = true;
 }
 
+static int ESSubtitleLogical( demux_t *p_demux, int i_spu )
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+
+    /* despite its name it maps a logical stream to its physical one */
+    for( int i = 0; i < 32; i++ )
+        if( dvdnav_get_spu_logical_stream( p_sys->dvdnav, i ) == i_spu )
+            return i;
+    return -1;
+}
+
+static void ESSubtitleNewAll( demux_t *p_demux )
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+
+    int8_t map[32];
+
+    for( int i = 0; i < 32; i++ )
+        map[i] = dvdnav_get_spu_logical_stream( p_sys->dvdnav, i );
+
+    /* the map belongs to the PGC
+     * another PGC of the same VTS can change it without a VTS change */
+    const bool b_changed = p_sys->b_spu_map &&
+                           memcmp( map, p_sys->spu_map, sizeof( map ) );
+    memcpy( p_sys->spu_map, map, sizeof( map ) );
+    p_sys->b_spu_map = true;
+
+    if( b_changed )
+        for( int i = 0; i < 32; i++ )
+            ESDel( p_demux, &p_sys->tk[ps_id_to_tk(PS_SPU_ID_OFFSET + i)] );
+
+    for( int i = 0; i < 32; i++ )
+        if( map[i] >= 0 )
+            ESNew( p_demux, PS_SPU_ID_OFFSET + map[i] );
+}
+
+static bool ESSubtitleSelected( demux_t *p_demux )
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+
+    for( int i = 0; i < 32; i++ )
+    {
+        ps_track_t *tk = &p_sys->tk[ps_id_to_tk(PS_SPU_ID_OFFSET + i)];
+        bool b_selected = false;
+
+        if( tk->es &&
+            !es_out_Control( p_sys->p_tf_out, ES_OUT_GET_ES_STATE, tk->es,
+                             &b_selected ) && b_selected )
+            return true;
+    }
+    return false;
+}
+
 /*****************************************************************************
  * ESNew: register a new elementary stream
  *****************************************************************************/
@@ -1871,13 +1862,25 @@ static void ESNew( demux_t *p_demux, int i_id )
                 b_select = true;
             }
 
-            /* Audio track description from code_extension */
+            /* Audio track description from karaoke info or code_extension */
             audio_attr_t audio_attr;
             if( dvdnav_get_audio_attr( p_sys->dvdnav, i_audio, &audio_attr )
                 == DVDNAV_STATUS_OK )
             {
-                    if( audio_attr.code_extension < ARRAY_SIZE(dvd_audio_code_ext)
-                    && dvd_audio_code_ext[audio_attr.code_extension] )
+                bool b_karaoke_vts = false;
+                audio_attr_t other;
+                for( uint8_t i = 0; i < 8 && !b_karaoke_vts; i++ )
+                    b_karaoke_vts =
+                        dvdnav_get_audio_logical_stream( p_sys->dvdnav, i ) >= 0
+                     && dvdnav_get_audio_attr( p_sys->dvdnav, i, &other )
+                            == DVDNAV_STATUS_OK
+                     && other.application_mode == DVD_AUDIO_APP_MODE_KARAOKE;
+
+                tk->fmt.psz_description =
+                    dvd_karaoke_description( &audio_attr, b_karaoke_vts );
+                if( tk->fmt.psz_description == NULL
+                 && audio_attr.code_extension < ARRAY_SIZE(dvd_audio_code_ext)
+                 && dvd_audio_code_ext[audio_attr.code_extension] )
                     tk->fmt.psz_description =
                         strdup( vlc_gettext( dvd_audio_code_ext[audio_attr.code_extension] ) );
             }
@@ -1886,11 +1889,14 @@ static void ESNew( demux_t *p_demux, int i_id )
     else if( tk->fmt.i_cat == SPU_ES )
     {
         int32_t i_title, i_part;
-        i_lang = dvdnav_spu_stream_to_lang( p_sys->dvdnav, i_id&0x1f );
+        int i_logical = ESSubtitleLogical( p_demux, i_id&0x1f );
+        if( i_logical >= 0 )
+            i_lang = dvdnav_spu_stream_to_lang( p_sys->dvdnav, i_logical );
 
         /* Subtitle track description from code_extension */
         subp_attr_t subp_attr;
-        if( dvdnav_get_spu_attr( p_sys->dvdnav, i_id&0x1f, &subp_attr )
+        if( i_logical >= 0 &&
+            dvdnav_get_spu_attr( p_sys->dvdnav, i_logical, &subp_attr )
             == DVDNAV_STATUS_OK )
         {
             if( subp_attr.code_extension < ARRAY_SIZE(dvd_spu_code_ext)
@@ -1933,6 +1939,9 @@ static void ESNew( demux_t *p_demux, int i_id )
 
     tk->fmt.i_id = i_id;
     tk->es = es_out_Add( p_sys->p_tf_out, &tk->fmt );
+    /* do not replace a subtitle track already chosen by the user */
+    if( b_select && tk->fmt.i_cat == SPU_ES && ESSubtitleSelected( p_demux ) )
+        b_select = false;
     if( b_select && tk->es )
     {
         es_out_Control( p_sys->p_tf_out, ES_OUT_SET_ES, tk->es );
@@ -1947,6 +1956,32 @@ static void ESNew( demux_t *p_demux, int i_id )
         }
     }
     tk->b_configured = true;
+}
+
+/*****************************************************************************
+ * ESDel: unregister an elementary stream
+ *****************************************************************************/
+static void ESDel( demux_t *p_demux, ps_track_t *tk )
+{
+    demux_sys_t *p_sys = p_demux->p_sys;
+
+    if( tk->b_configured )
+    {
+        es_format_Clean( &tk->fmt );
+        if( tk->es )
+        {
+            if( tk->es == p_sys->spu_es )
+            {
+                vlc_mutex_lock( &p_sys->event_lock );
+                p_sys->spu_es = NULL;
+                p_sys->highlight.b_pending = false;
+                vlc_mutex_unlock( &p_sys->event_lock );
+            }
+            es_out_Del( p_sys->p_tf_out, tk->es );
+            tk->es = NULL;
+        }
+    }
+    tk->b_configured = false;
 }
 
 /*****************************************************************************

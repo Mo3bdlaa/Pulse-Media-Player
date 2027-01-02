@@ -54,7 +54,16 @@ Widgets.IconToolButton {
 
     // Events
 
-    onClicked: menuLoader.item.visible ? menuLoader.item.close() : menuLoader.item.open()
+    property int _popupFocusReason: Qt.OtherFocusReason
+
+    onClicked: {
+        if (menuLoader.item.visible) {
+            menuLoader.item.close()
+        } else {
+            _popupFocusReason = focusReason
+            menuLoader.item.open()
+        }
+    }
 
     // Children
 
@@ -65,6 +74,9 @@ Widgets.IconToolButton {
             id: menu
 
             parent: root
+
+            // popups inherit from their window, follow the button
+            Theme.palette: root.Theme.palette
 
             readonly property rect _viewRect: visible
                 ? root.mapFromItem(root._parentItem,
@@ -86,7 +98,7 @@ Widgets.IconToolButton {
 
             onClosed: {
                 root.requestLockUnlockAutoHide(false)
-                root.forceActiveFocus()
+                Helpers.enforceFocus(root, root._popupFocusReason)
                 root.menuOpened(null)
             }
         }

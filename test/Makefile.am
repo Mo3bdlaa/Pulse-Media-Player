@@ -64,6 +64,7 @@ check_PROGRAMS = \
 	test_src_interface_dialog \
 	test_src_media_source \
 	test_src_misc_bits \
+	test_src_misc_ureduce \
 	test_src_misc_chroma_probe \
 	test_src_misc_epg \
 	test_src_misc_keystore \
@@ -87,16 +88,20 @@ check_PROGRAMS = \
 	test_modules_codec_cea708_aspect_ratio \
 	test_modules_codec_cea708_integration \
 	test_modules_codec_cdg \
+	test_modules_codec_avcodec \
 	test_modules_keystore \
 	test_modules_demux_json \
 	test_modules_demux_libmp4 \
 	test_modules_demux_timestamps \
 	test_modules_demux_timestamps_filter \
+	test_modules_demux_mpeg4_iod \
 	test_modules_demux_ts_pes \
 	test_modules_playlist_m3u \
+	test_modules_playlist_podcast \
 	test_modules_stream_out_pcr_sync \
 	test_modules_stream_out_sdi \
 	test_modules_tls \
+	test_modules_demux_avformat \
 	test_modules_stream_out_transcode \
 	test_modules_mux_webvtt \
 	test_modules_video_filter_blend \
@@ -108,17 +113,26 @@ check_PROGRAMS += $(player_programs)
 if HAVE_GL
 check_PROGRAMS += \
 	test_modules_video_output_opengl_filters \
-	test_modules_video_output_opengl_sub_renderer
+	test_modules_video_output_opengl_sub_renderer \
+	test_modules_video_output_opengl_vout_helper
 endif
 
 if HAVE_GLES2
 check_PROGRAMS += \
 	test_modules_video_output_opengl_es2_filters \
-	test_modules_video_output_opengl_es2_sub_renderer
+	test_modules_video_output_opengl_es2_sub_renderer \
+	test_modules_video_output_opengl_es2_vout_helper
 endif
 
 if HAVE_DARWIN
 check_PROGRAMS += test_src_misc_image_cvpx
+endif
+
+if ENABLE_VLM
+if !HAVE_WIN32
+# needs its static module, not supported with dynamic plugins on Windows
+check_PROGRAMS += test_src_input_vlm
+endif
 endif
 
 if BUILD_LUA
@@ -254,6 +268,8 @@ test_src_input_stream_net_CFLAGS = $(AM_CFLAGS) -DTEST_NET
 test_src_input_stream_net_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_input_stream_fifo_SOURCES = src/input/stream_fifo.c
 test_src_input_stream_fifo_LDADD = $(LIBVLCCORE) $(LIBVLC)
+test_src_input_vlm_SOURCES = src/input/vlm.c
+test_src_input_vlm_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_preparser_cmp_internal_external_SOURCES = src/preparser/cmp_internal_external.c
 test_src_preparser_cmp_internal_external_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_preparser_thumbnail_SOURCES = src/preparser/thumbnail.c
@@ -326,6 +342,8 @@ test_src_player_tracks_ids_SOURCES = src/player/common.h src/player/modules.c \
 test_src_player_tracks_ids_LDADD = $(LIBVLCCORE) $(LIBVLC) $(LIBM)
 test_src_misc_bits_SOURCES = src/misc/bits.c
 test_src_misc_bits_LDADD = $(LIBVLC)
+test_src_misc_ureduce_SOURCES = src/misc/ureduce.c
+test_src_misc_ureduce_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_misc_epg_SOURCES = src/misc/epg.c
 test_src_misc_epg_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_misc_keystore_SOURCES = src/misc/keystore.c
@@ -343,7 +361,8 @@ test_src_media_source_SOURCES = src/media_source/media_source.c
 test_src_video_output_SOURCES = \
 	src/video_output/video_output.c \
 	src/video_output/video_output.h \
-	src/video_output/video_output_scenarios.c
+	src/video_output/video_output_scenarios.c \
+	src/video_output/video_output_spu.c
 test_src_video_output_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_src_video_output_inhibit_SOURCES = src/video_output/inhibit.c
 test_src_video_output_inhibit_LDADD = $(LIBVLCCORE) $(LIBVLC)
@@ -398,6 +417,8 @@ test_modules_keystore_SOURCES = modules/keystore/test.c
 test_modules_keystore_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_modules_tls_SOURCES = modules/misc/tls.c
 test_modules_tls_LDADD = $(LIBVLCCORE) $(LIBVLC)
+test_modules_demux_avformat_SOURCES = modules/demux/avformat.c
+test_modules_demux_avformat_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_modules_demux_json_SOURCES = modules/demux/json.c \
 				../modules/demux/json/json.h
 test_modules_demux_json_LDADD = $(LIBVLCCORE) ../modules/libvlc_json.la
@@ -408,12 +429,18 @@ test_modules_demux_libmp4_SOURCES = modules/demux/libmp4.c \
 test_modules_demux_timestamps_SOURCES = modules/demux/timestamps.c
 test_modules_demux_timestamps_filter_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_modules_demux_timestamps_filter_SOURCES = modules/demux/timestamps_filter.c
+test_modules_demux_mpeg4_iod_LDADD = $(LIBVLCCORE) $(LIBVLC)
+test_modules_demux_mpeg4_iod_SOURCES = modules/demux/mpeg4_iod.c \
+				../modules/demux/mpeg/mpeg4_iod.c \
+				../modules/demux/mpeg/mpeg4_iod.h
 test_modules_demux_ts_pes_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_modules_demux_ts_pes_SOURCES = modules/demux/ts_pes.c \
 				../modules/demux/mpeg/ts_pes.c \
 				../modules/demux/mpeg/ts_pes.h
 test_modules_playlist_m3u_SOURCES = modules/demux/playlist/m3u.c
 test_modules_playlist_m3u_LDADD = $(LIBVLCCORE) $(LIBVLC)
+test_modules_playlist_podcast_SOURCES = modules/demux/playlist/podcast.c
+test_modules_playlist_podcast_LDADD = $(LIBVLCCORE) $(LIBVLC)
 
 test_modules_codec_hxxx_helper_SOURCES = modules/codec/hxxx_helper.c \
                                       ../modules/codec/hxxx_helper.c \
@@ -438,6 +465,10 @@ test_modules_codec_cdg_SOURCES = modules/codec/decoder.c modules/codec/decoder.h
 test_modules_codec_cdg_CPPFLAGS = $(AM_CPPFLAGS) -DENABLE_TEST \
 	-DMODULE_NAME=cdg_test -DMODULE_STRING=\"cdg_test\"
 test_modules_codec_cdg_LDADD = $(LIBVLCCORE) $(LIBVLC)
+
+test_modules_codec_avcodec_SOURCES = modules/codec/avcodec.c \
+	src/input/decoder.c src/input/decoder.h
+test_modules_codec_avcodec_LDADD = $(LIBVLCCORE) $(LIBVLC)
 test_modules_video_output_opengl_filters_SOURCES = \
 	modules/video_output/opengl/filters.c \
 	../modules/video_output/opengl/filters.c \
@@ -471,6 +502,20 @@ test_modules_video_output_opengl_sub_renderer_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TE
 test_modules_video_output_opengl_es2_sub_renderer_SOURCES = $(test_modules_video_output_opengl_sub_renderer_SOURCES)
 test_modules_video_output_opengl_es2_sub_renderer_LDADD = $(LIBVLCCORE) $(LIBVLC) $(LIBPLACEBO_LIBS) ../modules/libvlc_opengles.la
 test_modules_video_output_opengl_es2_sub_renderer_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TEST_OPENGL_API=VLC_OPENGL_ES2
+
+test_modules_video_output_opengl_vout_helper_SOURCES = \
+	modules/video_output/opengl/vout_helper.c \
+	../modules/video_output/opengl/vout_helper.c \
+	../modules/video_output/opengl/vout_helper.h \
+	../modules/video_output/opengl/renderer.c \
+	../modules/video_output/opengl/renderer.h \
+	../modules/video_output/opengl/sub_renderer.c \
+	../modules/video_output/opengl/sub_renderer.h
+test_modules_video_output_opengl_vout_helper_LDADD = $(LIBVLCCORE) $(LIBVLC) ../modules/libvlc_opengl.la $(LIBM)
+test_modules_video_output_opengl_vout_helper_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TEST_OPENGL_API=VLC_OPENGL
+test_modules_video_output_opengl_es2_vout_helper_SOURCES = $(test_modules_video_output_opengl_vout_helper_SOURCES)
+test_modules_video_output_opengl_es2_vout_helper_LDADD = $(LIBVLCCORE) $(LIBVLC) ../modules/libvlc_opengles.la $(LIBM)
+test_modules_video_output_opengl_es2_vout_helper_CPPFLAGS = $(AM_CPPFLAGS) -DVLC_TEST_OPENGL_API=VLC_OPENGL_ES2 -DUSE_OPENGL_ES2
 
 test_modules_stream_out_transcode_SOURCES = \
 	modules/stream_out/transcode.c \

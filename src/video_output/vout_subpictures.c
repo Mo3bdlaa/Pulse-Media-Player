@@ -1695,6 +1695,21 @@ static int SubSourceDelProxyCallbacks(filter_t *filter, void *opaque)
     return VLC_SUCCESS;
 }
 
+/* The updaters lay subpictures out with square pixels, but the video place and
+ * the window are in fmt_dst pixels, which aren't square when blending into a
+ * picture with a non-square SAR: give them the widths in square pixels. */
+static unsigned spu_SquareWidth(unsigned width, const video_format_t *fmt_dst)
+{
+    /* an unset SAR means square pixels */
+    if (fmt_dst->i_sar_num == 0 || fmt_dst->i_sar_den == 0)
+        return width;
+    /* the display can have no size yet */
+    if (width == 0)
+        return 0;
+    /* 0 would be an unset size for the subpictures */
+    return __MAX((uint64_t)width * fmt_dst->i_sar_num / fmt_dst->i_sar_den, 1);
+}
+
 static void spu_PrerenderWake(spu_private_t *sys,
                               const video_format_t *fmt_dst,
                               const video_format_t *fmt_src,
@@ -1831,17 +1846,20 @@ static void * spu_PrerenderThread(void *priv)
         fmtsrc = sys->prerender.fmtsrc;
 
         unsigned display_width, display_height;
-        fmtdst.i_width  = fmtdst.i_visible_width  = sys->prerender.video_position.width;
+        const unsigned place_width =
+            spu_SquareWidth(sys->prerender.video_position.width, &fmtdst);
+        fmtdst.i_width  = fmtdst.i_visible_width  = place_width;
         fmtdst.i_height = fmtdst.i_visible_height = sys->prerender.video_position.height;
         fmtdst.i_sar_num = fmtdst.i_sar_den = 1;
         if (!sys->prerender.spu_in_full_window)
         {
-            display_width  = sys->prerender.video_position.width;
+            display_width  = place_width;
             display_height = sys->prerender.video_position.height;
         }
         else
         {
-            display_width  = sys->prerender.fmtdst.i_visible_width;
+            display_width  = spu_SquareWidth(sys->prerender.fmtdst.i_visible_width,
+                                             &sys->prerender.fmtdst);
             display_height = sys->prerender.fmtdst.i_visible_height;
         }
 
@@ -2311,9 +2329,20 @@ vlc_render_subpicture *spu_Render(spu_t *spu,
         chroma_list = vlc_fourcc_IsYUV(fmt_dst->i_chroma) ? chroma_list_default_yuv
                                                           : chroma_list_default_rgb;
 
+    /* Only add the offsets at the end: the updaters and the placement use
+     * them too */
     vout_display_place_t place;
-    if (video_position == NULL)
+    video_format_t fmt_visible;
+    const bool blend_in_picture = video_position == NULL;
+    const int x_offset = fmt_dst->i_x_offset;
+    const int y_offset = fmt_dst->i_y_offset;
+    if (blend_in_picture)
     {
+        fmt_visible = *fmt_dst;
+        fmt_visible.i_x_offset = 0;
+        fmt_visible.i_y_offset = 0;
+        fmt_dst = &fmt_visible;
+
         video_position = &place;
         place.x      = 0;
         place.y      = 0;
@@ -2351,17 +2380,18 @@ vlc_render_subpicture *spu_Render(spu_t *spu,
 
         unsigned display_width, display_height;
         video_format_t fmtdst = *fmt_dst;
-        fmtdst.i_width  = fmtdst.i_visible_width  = video_position->width;
+        const unsigned place_width = spu_SquareWidth(video_position->width, fmt_dst);
+        fmtdst.i_width  = fmtdst.i_visible_width  = place_width;
         fmtdst.i_height = fmtdst.i_visible_height = video_position->height;
         fmtdst.i_sar_num = fmtdst.i_sar_den = 1;
         if (!spu_in_full_window)
         {
-            display_width  = video_position->width;
+            display_width  = place_width;
             display_height = video_position->height;
         }
         else
         {
-            display_width  = fmt_dst->i_visible_width;
+            display_width  = spu_SquareWidth(fmt_dst->i_visible_width, fmt_dst);
             display_height = fmt_dst->i_visible_height;
         }
 
@@ -2387,6 +2417,16 @@ vlc_render_subpicture *spu_Render(spu_t *spu,
                                                 external_scale);
     free(subpicture_array);
     vlc_mutex_unlock(&sys->lock);
+
+    if (blend_in_picture && render != NULL)
+    {
+        struct subpicture_region_rendered *r;
+        vlc_vector_foreach(r, &render->regions)
+        {
+            r->place.x += x_offset;
+            r->place.y += y_offset;
+        }
+    }
 
     return render;
 }

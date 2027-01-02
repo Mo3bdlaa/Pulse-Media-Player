@@ -1187,16 +1187,21 @@ static const struct filter_video_callbacks vout_video_cbs = {
     NULL, VoutHoldDecoderDevice,
 };
 
+/* Opaque pictures (hardware surfaces) have no plane to read or write */
+static bool IsOpaqueChroma(vlc_fourcc_t chroma)
+{
+    const vlc_chroma_description_t *desc =
+        vlc_fourcc_GetChromaDescription(chroma);
+    return desc != NULL && desc->plane_count == 0;
+}
+
 static picture_t *ConvertRGBAAndBlend(vout_thread_sys_t *vout, picture_t *pic,
                                       vlc_render_subpicture *subpic)
 {
-    vout_thread_sys_t *sys = vout;
     /* This function will convert the pic to RGBA and blend the subpic to it.
      * The returned pic can't be used to display since the chroma will be
      * different than the "vout display" one, but it can be used for snapshots.
      * */
-
-    assert(sys->spu_blend);
 
     filter_owner_t owner = {
         .video = &vout_video_cbs,
@@ -1206,7 +1211,13 @@ static picture_t *ConvertRGBAAndBlend(vout_thread_sys_t *vout, picture_t *pic,
     if (!filterc)
         return NULL;
 
-    es_format_t src = sys->spu_blend->fmt_out;
+    /* The whole picture, and the SAR for the size of the snapshot */
+    es_format_t src;
+    es_format_Init(&src, VIDEO_ES, pic->format.i_chroma);
+    video_format_Setup(&src.video, pic->format.i_chroma,
+                       pic->format.i_width, pic->format.i_height,
+                       pic->format.i_width, pic->format.i_height,
+                       pic->format.i_sar_num, pic->format.i_sar_den);
     es_format_t dst = src;
     dst.i_codec = dst.video.i_chroma = VLC_CODEC_RGBA;
 
@@ -1369,13 +1380,18 @@ static int PrerenderPicture(vout_thread_sys_t *sys, picture_t *filtered,
         vlc_clock_Unlock(sys->clock);
     }
 
+    /* Before vd->source and vd->place are read */
+    vout_UpdateDisplaySourceProperties(vd, &filtered->format);
+
     /*
      * Check whether we let the display draw the subpicture itself (when
      * vd_does_blending=true), and if we can fallback to blending the subpicture
-     * ourselves (blending_before_converter=true).
+     * ourselves (blending_before_converter=true). The snapshot of a rotated
+     * picture has no subpictures: the display keeps them.
      */
     const bool do_snapshot = vout_snapshot_IsRequested(sys->snapshot);
-    const bool vd_does_blending = !do_snapshot &&
+    const bool vd_does_blending = (!do_snapshot ||
+                                   vd->source->orientation != ORIENT_NORMAL) &&
                                    vd->info.subpicture_chromas &&
                                    *vd->info.subpicture_chromas != 0;
     const bool is_cropped =
@@ -1395,7 +1411,13 @@ static int PrerenderPicture(vout_thread_sys_t *sys, picture_t *filtered,
     //the source format.
     // In early SPU blending the blending is done into the source chroma,
     // otherwise it's done in the display chroma
-    const bool blending_before_converter = vd->source->orientation == ORIENT_NORMAL;
+    // An opaque picture can only be blended once converted. Without converter,
+    // vd->fmt can still be the previous format.
+    const bool opaque_to_memory = vout_DisplayHasConverter(vd) &&
+                                  IsOpaqueChroma(vd->source->i_chroma) &&
+                                  !IsOpaqueChroma(vd->fmt->i_chroma);
+    const bool blending_before_converter =
+        vd->source->orientation == ORIENT_NORMAL && !opaque_to_memory;
 
     const vout_display_place_t *video_place = NULL; // default to fit the video
     video_format_t fmt_spu;
@@ -1418,6 +1440,36 @@ static int PrerenderPicture(vout_thread_sys_t *sys, picture_t *filtered,
             fmt_spu = *vd->fmt;
             fmt_spu.i_sar_num = vd->cfg->display.sar.num;
             fmt_spu.i_sar_den = vd->cfg->display.sar.den;
+
+            /* vd->fmt doesn't follow the crop of the user: use the source,
+             * unless the converter scales the visible area, as for vmem */
+            const video_format_t *pic_fmt = &filtered->format;
+            const video_format_t *source_fmt = vd->source;
+            video_format_t pic_rot, source_rot;
+            if (vd->fmt->orientation != vd->source->orientation)
+            {   /* The pictures don't have the orientation of the source */
+                pic_rot = *pic_fmt;
+                pic_rot.orientation = source_fmt->orientation;
+                video_format_TransformTo(&pic_rot, vd->fmt->orientation);
+                source_rot = *source_fmt;
+                video_format_TransformTo(&source_rot, vd->fmt->orientation);
+                pic_fmt = &pic_rot;
+                source_fmt = &source_rot;
+            }
+            if (pic_fmt->i_width          == fmt_spu.i_width &&
+                pic_fmt->i_height         == fmt_spu.i_height &&
+                pic_fmt->i_x_offset       == fmt_spu.i_x_offset &&
+                pic_fmt->i_y_offset       == fmt_spu.i_y_offset &&
+                pic_fmt->i_visible_width  == fmt_spu.i_visible_width &&
+                pic_fmt->i_visible_height == fmt_spu.i_visible_height)
+            {
+                fmt_spu.i_x_offset       = source_fmt->i_x_offset;
+                fmt_spu.i_y_offset       = source_fmt->i_y_offset;
+                fmt_spu.i_visible_width  = source_fmt->i_visible_width;
+                fmt_spu.i_visible_height = source_fmt->i_visible_height;
+                fmt_spu.i_sar_num        = source_fmt->i_sar_num;
+                fmt_spu.i_sar_den        = source_fmt->i_sar_den;
+            }
         }
 
         if (sys->spu_blend &&
@@ -1444,11 +1496,20 @@ static int PrerenderPicture(vout_thread_sys_t *sys, picture_t *filtered,
      */
     picture_t *todisplay = filtered;
     picture_t *snap_pic = todisplay;
-    if (!vd_does_blending && blending_before_converter && sys->spu_blend) {
-        vlc_render_subpicture *subpic = RenderSPUs(sys, NULL, &fmt_spu_rot,
+    /* The snapshot of an opaque picture is blended in a converted copy */
+    const bool opaque_snapshot = do_snapshot && opaque_to_memory &&
+                                 vd->source->orientation == ORIENT_NORMAL;
+    if (opaque_snapshot ||
+        (!vd_does_blending && blending_before_converter && sys->spu_blend)) {
+        vlc_render_subpicture *subpic = RenderSPUs(sys, NULL, vd->source,
                                           system_now, render_subtitle_date,
                                           do_snapshot, spu_in_full_window, video_place);
-        if (subpic) {
+        if (subpic && opaque_snapshot) {
+            picture_t *copy = ConvertRGBAAndBlend(sys, filtered, subpic);
+            if (copy)
+                snap_pic = copy;
+            vlc_render_subpicture_Delete(subpic);
+        } else if (subpic) {
             picture_t *blent = picture_pool_Get(sys->private_pool);
             if (blent) {
                 video_format_CopyCropAr(&blent->format, &filtered->format);
@@ -1486,8 +1547,6 @@ static int PrerenderPicture(vout_thread_sys_t *sys, picture_t *filtered,
     }
 
     /* Render the direct buffer */
-    vout_UpdateDisplaySourceProperties(vd, &todisplay->format);
-
     todisplay = vout_ConvertForDisplay(vd, todisplay);
     if (todisplay == NULL) {
         return VLC_EGENERIC;
@@ -1495,9 +1554,10 @@ static int PrerenderPicture(vout_thread_sys_t *sys, picture_t *filtered,
 
     if (!vd_does_blending && !blending_before_converter && sys->spu_blend)
     {
+        /* The snapshot is already taken: don't ignore the OSD */
         vlc_render_subpicture *subpic = RenderSPUs(sys, NULL, &fmt_spu_rot,
                                           system_now, render_subtitle_date,
-                                          do_snapshot, spu_in_full_window, video_place);
+                                          false, spu_in_full_window, video_place);
         if (subpic)
         {
             picture_BlendSubpicture(todisplay, sys->spu_blend, subpic);
@@ -1711,7 +1771,9 @@ static bool UpdateCurrentPicture(vout_thread_sys_t *sys)
 
     if (sys->displayed.current == NULL)
     {
-        sys->displayed.current = PreparePicture(sys, true, false);
+        /* While paused the clock does not run, so no picture is late: the
+         * first one after a flush, the picture of a seek, must be shown. */
+        sys->displayed.current = PreparePicture(sys, true, sys->pause.is_on);
         return sys->displayed.current != NULL;
     }
 

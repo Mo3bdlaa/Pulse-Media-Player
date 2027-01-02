@@ -32,7 +32,7 @@ VIDEOLAN_GIT := https://code.videolan.org
 GITHUB := https://github.com
 GOOGLE_CODE := https://storage.googleapis.com/google-code-archive-downloads/v2/code.google.com
 GNUGPG := https://www.gnupg.org/ftp/gcrypt
-QT := https://download.qt.io/archive/qt/$(QTBASE_VERSION_MAJOR)
+QT := https://download.qt.io/official_releases/qt/$(QTBASE_VERSION_MAJOR)
 XIPH := https://ftp.osuosl.org/pub/xiph/releases
 XORG := https://www.x.org/releases/individual
 
@@ -97,6 +97,7 @@ RANLIB ?= $(MAYBEHOST)ranlib
 endif
 STRIP ?= $(MAYBEHOST)strip
 WINDRES ?= $(MAYBEHOST)windres
+DLLTOOL ?= $(MAYBEHOST)dlltool
 
 ifdef HAVE_ANDROID
 ifneq ($(findstring $(origin CC),undefined default),)
@@ -193,10 +194,14 @@ EXTRA_CFLAGS += -fno-stack-check
 XCODE_FLAGS += OTHER_CFLAGS=-fno-stack-check
 endif
 
-cppcheck = $(shell printf '$(2)' | $(CC) $(CFLAGS) -E -dM - 2>/dev/null | grep -E $(1))
+cppcheck_flags = $(shell printf '$(2)' | $(CC) $(3) -E -dM - 2>/dev/null | grep -E $(1))
+cppcheck = $(call cppcheck_flags,$(1),$(2),$(CFLAGS))
+system_cppcheck = $(call cppcheck_flags,$(1),$(2),$(SYSTEM_CFLAGS))
 
 try_cxx_compile = $(shell printf '$(1)' | $(CXX) $(CXXFLAGS) $(2) -x c++ -c - -o /dev/null 2>/dev/null && echo true)
 
+# Keep the contrib include directory out of system package checks.
+SYSTEM_CFLAGS := $(CFLAGS) $(EXTRA_CFLAGS)
 EXTRA_CFLAGS += -I$(PREFIX)/include
 CPPFLAGS := $(CPPFLAGS) $(EXTRA_CFLAGS)
 CFLAGS := $(CFLAGS) $(EXTRA_CFLAGS)
@@ -245,6 +250,11 @@ BUILDLDFLAGS ?= $(BUILDCFLAGS)
 # Do not export variables above! Use HOSTVARS or BUILDVARS.
 
 ifdef HAVE_WIN32
+ifdef HAVE_GCC
+# Keep CMake from adding -lgcc_s to the generated pkg-config files.
+LDFLAGS += -static-libgcc
+endif
+
 define UCRT_HEADER_CHECK :=
 #include <crtdefs.h> \n
 #if defined(_UCRT) || (__MSVCRT_VERSION__ >= 0x1400) || (__MSVCRT_VERSION__ >= 0xE00 && __MSVCRT_VERSION__ < 0x1000) \n
@@ -707,8 +717,25 @@ PYTHON_VENV = $(BUILDPREFIX)/python-venv
 PYTHON_ACTIVATE = . $(PYTHON_VENV)/bin/activate
 PYTHON_INSTALL = $(HOSTVARS) $(PYTHON_VENV)/bin/pip3 install ./$<
 
-.python-venv:
+# The site-packages directory of the venv is named after the Python version,
+# like python3.13: what is installed there is lost on a Python upgrade.
+# The venv keeps a marker named after it, and is created again from scratch
+# when Python does not match the marker anymore.
+PYTHON_SITEPACKAGES := $(shell python3 -c 'import sys; print("python%d.%d%s" % (sys.version_info[0], sys.version_info[1], getattr(sys, "abiflags", "")))' 2>/dev/null)
+ifeq ($(PYTHON_SITEPACKAGES),)
+PYTHON_SITEPACKAGES := python3
+endif
+PYTHON_VENV_DEPS = $(PYTHON_VENV)/$(PYTHON_SITEPACKAGES).deps
+
+# The marker holds the site-packages directory of the venv
+$(PYTHON_VENV_DEPS):
+	$(RM) -R "$(PYTHON_VENV)"
 	python3 -m venv $(PYTHON_VENV)
+	$(PYTHON_VENV)/bin/python3 -c 'import site; print(site.getsitepackages()[0])' > $@
+
+# The venv is shared by the build directories: each one installs its Python
+# packages again when the venv is newer than its own stamp.
+.python-venv: $(PYTHON_VENV_DEPS)
 	touch $@
 
 #
@@ -953,6 +980,7 @@ MESON_CROSSFILE_ENV = $(HOSTTOOLS) \
 
 ifdef HAVE_WIN32
 	MESON_CROSSFILE_ENV += WINDRES="$(WINDRES)"
+	MESON_CROSSFILE_ENV += DLLTOOL="$(DLLTOOL)"
 endif
 
 ifdef HAVE_DARWIN_OS

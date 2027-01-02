@@ -598,16 +598,6 @@ AM_COND_IF([HAVE_PROCESS_SPAWN], [
   AC_DEFINE([HAVE_VLC_PROCESS_SPAWN], [1], [Define to 1 if vlc_process_Spawn() is usable.])
 ])
 
-dnl External (out-of-process) preparser requires both process spawn support
-dnl and dynamic linking: in static builds libvlc.a and the preparser binary
-dnl both define vlc_module_name, causing a multiple-definition link error.
-AM_CONDITIONAL([HAVE_EXTERNAL_PREPARSER],
-    [test "${HAVE_PROCESS_SPAWN}" = "1" -a "${enable_shared}" != "no"])
-AM_COND_IF([HAVE_EXTERNAL_PREPARSER], [
-  AC_DEFINE([HAVE_VLC_EXTERNAL_PREPARSER], [1],
-            [Define to 1 if the out-of-process preparser is supported.])
-])
-
 AM_CONDITIONAL([HAVE_WIN32],   [test "${SYS}" = "mingw32"])
 AM_CONDITIONAL([HAVE_WIN64],   [test "${HAVE_WIN64}" = "1"]) dnl Only used for the packaging
 AM_CONDITIONAL([HAVE_WINSTORE], [test "$vlc_winstore_app" = "1"])
@@ -1069,6 +1059,18 @@ AS_VAR_IF(with_libfuzzer, no, [], [
     enable_vlc=no
 ])
 AM_CONDITIONAL([HAVE_LIBFUZZER], [test "${with_libfuzzer}" != "no"])
+
+dnl External (out-of-process) preparser requires both process spawn support
+dnl and dynamic linking: in static builds libvlc.a and the preparser binary
+dnl both define vlc_module_name, causing a multiple-definition link error.
+dnl The preparser binary is built with the VLC binary, so not for the
+dnl Windows Store. libFuzzer, just above, disables shared and vlc.
+AM_CONDITIONAL([HAVE_EXTERNAL_PREPARSER],
+    [test "${HAVE_PROCESS_SPAWN}" = "1" -a "${enable_shared}" != "no" -a "${enable_vlc}" != "no" -a "${vlc_winstore_app}" = "0"])
+AM_COND_IF([HAVE_EXTERNAL_PREPARSER], [
+  AC_DEFINE([HAVE_VLC_EXTERNAL_PREPARSER], [1],
+            [Define to 1 if the out-of-process preparser is supported.])
+])
 
 AS_IF([test "${enable_shared}" = "no"], [
   have_dynamic_objects=no
@@ -2915,6 +2917,9 @@ dnl Ubuntu Jammy (22.04 LTS) has 4.4, debian stable (trixie) has 7.1
 PKG_HAVE_WITH_MODULES([AVCODEC], [libavcodec >= 58.134.100 libavutil >= 56.70.100],
                        [libavcodec codec (default enabled)], [yes])
 
+PKG_HAVE_WITH_MODULES([SWRESAMPLE], [libswresample >= 6.1.100 libavutil >= 60.8.100],
+                       [libswresample channel mixer], [auto])
+
 dnl
 dnl libva needs avcodec
 dnl
@@ -4609,14 +4614,6 @@ AM_CONDITIONAL([HAVE_QT_ZSTD], [test "${have_qt_zstd}" = "yes"])
 AM_CONDITIONAL([HAVE_QT_XCB], [test "${have_qt_xcb}" = "yes"])
 
 dnl
-dnl detect kde4-config patch (used for kde solids).
-dnl
-AC_ARG_VAR([KDE4_CONFIG], [kde4-config utility])
-AS_IF([test "x$KDE4_CONFIG" = "x"], [
-  KDE4_CONFIG="kde4-config"
-])
-
-dnl
 dnl Simple test for skins2 dependency
 dnl
 AS_IF([test "$enable_qt" = "no" -a "${SYS}" != "darwin"], [
@@ -5150,12 +5147,7 @@ fi
 soliddatadir=""
 AS_IF([test "${with_kde_solid}" != "no"], [
   AS_IF([test "${with_kde_solid}" = "yes"], [
-    dnl automatic detection of the path via KDE4_CONFIG
-    AS_IF([test -x "${KDE4_CONFIG}"], [
-      kde4datadir="`${KDE4_CONFIG} --install data`"
-    ])
-    AS_IF([test "x$kde4datadir" = "x"], [kde4datadir='${datadir}/kde4/apps'])
-    soliddatadir="${kde4datadir}/solid/actions"
+    soliddatadir='${datadir}/solid/actions'
   ], [
     soliddatadir="${with_kde_solid}"
   ])

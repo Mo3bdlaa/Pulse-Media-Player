@@ -475,6 +475,11 @@ NSString * const VLCLibraryCollectionViewItemAdjustmentKey = @"VLCLibraryCollect
     return 300.;
 }
 
++ (const CGFloat)libraryWindowPlayQueueSidebarMinWidth
+{
+    return 240.;
+}
+
 + (const CGFloat)libraryWindowPlayQueueSidebarMaxWidth
 {
     return 400.;
@@ -505,17 +510,17 @@ NSString * const VLCLibraryCollectionViewItemAdjustmentKey = @"VLCLibraryCollect
     return self.smallSpacing * 75.;
 }
 
-+ (const CGFloat)bookmarksPopoverRowHeight
++ (const CGFloat)playbackPopoverRowHeight
 {
     return self.extraLargeSpacing;
 }
 
-+ (const CGFloat)bookmarksPopoverNameColumnWidth
++ (const CGFloat)playbackPopoverNameColumnWidth
 {
     return self.smallSpacing * 55.;
 }
 
-+ (const CGFloat)bookmarksPopoverTimeColumnWidth
++ (const CGFloat)playbackPopoverTimeColumnWidth
 {
     return self.smallSpacing * 19.;
 }

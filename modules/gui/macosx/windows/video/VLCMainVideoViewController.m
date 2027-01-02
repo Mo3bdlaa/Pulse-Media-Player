@@ -32,7 +32,6 @@
 #import "library/VLCInputItem.h"
 #import "library/VLCLibraryDataTypes.h"
 #import "library/VLCLibraryWindow.h"
-#import "library/VLCLibraryWindowSidebarRootViewController.h"
 #import "library/VLCLibraryWindowSplitViewController.h"
 
 #import "main/VLCMain.h"
@@ -40,7 +39,8 @@
 #import "playqueue/VLCPlayerController.h"
 #import "playqueue/VLCPlayQueueController.h"
 
-#import "private/PIPSPI.h"
+#import "private/PIPViewController.h"
+#import "private/PIPViewControllerDelegate.h"
 
 #import "views/VLCBottomBarView.h"
 #import "views/VLCPlaybackEndViewController.h"
@@ -49,6 +49,7 @@
 
 #import "windows/controlsbar/VLCMainVideoViewControlsBar.h"
 
+#import "windows/video/PIPVoutViewController.h"
 #import "windows/video/VLCMainVideoViewAudioMediaDecorativeView.h"
 #import "windows/video/VLCMainVideoViewOverlayView.h"
 #import "windows/video/VLCVideoOutputProvider.h"
@@ -77,52 +78,6 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
 }
 #endif
 
-@interface PIPVoutViewController : NSViewController
-@property (nonatomic) NSRect previousBounds;
-@property (nonatomic, copy) void (^boundsChangeHandler)(void);
-@end
-
-@implementation PIPVoutViewController
-
-- (void)setView:(NSView *)view {
-    [super setView:view];
-    self.previousBounds = NSZeroRect;
-}
-
-- (void)viewDidLoad {
-    [super viewDidLoad];
-}
-
-- (void)viewWillAppear {
-    [super viewWillAppear];
-
-    if (self.view.superview) {
-        [self.view applyConstraintsToFillSuperview];
-    }
-}
-
-- (void)viewDidAppear {
-    [super viewDidAppear];
-}
-
-- (void)viewDidLayout 
-{
-    [super viewDidLayout];
-
-    NSRect currentBounds = self.view.bounds;
-    if (!NSIsEmptyRect(currentBounds) && !NSEqualRects(currentBounds, _previousBounds)) {
-            _previousBounds = currentBounds;
-
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (self.boundsChangeHandler) {
-                    self.boundsChangeHandler();
-                    self.boundsChangeHandler = nil;
-                }
-            });
-    }
-}
-@end
-
 @interface VLCMainVideoViewController() <PIPViewControllerDelegate, NSStackViewDelegate>
 {
     NSTimer *_hideControlsTimer;
@@ -148,6 +103,7 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
 @property (readwrite, weak) IBOutlet NSStackView *trailingPlaybackControls;
 @property (readwrite, weak) IBOutlet NSView *trailingPlaybackSpacer;
 @property (readwrite, weak) IBOutlet NSStackView *seekControlsStack;
+@property (readwrite, weak) IBOutlet NSView *titlesAndChaptersHost;
 @property (readwrite, weak) IBOutlet NSView *playbackRateHost;
 @property (readonly) BOOL classic;
 @property (readwrite) BOOL voutTaken;
@@ -224,7 +180,7 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
             [self setupPlaybackControlsGlass];
 #endif
         }
-        [self setupPlaybackRateButton];
+        [self setupStandalonePlaybackButtons];
     }
 
     BOOL floatOnTopActive = NO;
@@ -239,7 +195,6 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
     _autohideControls = YES;
 
     [self setDisplayLibraryControls:NO];
-    [self updatePlayQueueToggleState];
     [self updateLibraryControls];
 
     _returnButtonBottomConstraint = [NSLayoutConstraint constraintWithItem:_returnButton
@@ -356,6 +311,12 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
     [self setupTransportControlsGlass];
     [self setupGlassForControlView:self.seekControlsStack];
 
+    NSButton * const titlesAndChaptersButton = self.controlsBar.titlesAndChaptersButton;
+    titlesAndChaptersButton.bezelStyle = NSBezelStyleGlass;
+    titlesAndChaptersButton.borderShape = NSControlBorderShapeCircle;
+    titlesAndChaptersButton.bordered = YES;
+    titlesAndChaptersButton.showsBorderOnlyWhileMouseInside = NO;
+
     NSButton * const rateButton = self.controlsBar.playbackRateButton;
     rateButton.bezelStyle = NSBezelStyleGlass;
     rateButton.borderShape = NSControlBorderShapeCapsule;
@@ -471,28 +432,33 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
 }
 #endif
 
-- (void)setupPlaybackRateButton
+- (void)setupStandalonePlaybackButtons
 {
-    NSView * const host = self.playbackRateHost;
-    NSView * const spacer = self.trailingPlaybackSpacer;
-    NSLayoutConstraint * const trailingConstraint =
-        [host.trailingAnchor constraintEqualToAnchor:spacer.trailingAnchor
-                                            constant:-VLCUIUnits.smallSpacing];
-    trailingConstraint.active = YES;
+    NSView * const leading = self.leadingPlaybackSpacer;
+    NSView * const trailing = self.trailingPlaybackSpacer;
+    const CGFloat spacing = VLCUIUnits.smallSpacing;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.titlesAndChaptersHost.leadingAnchor constraintEqualToAnchor:leading.leadingAnchor constant:spacing],
+        [self.playbackRateHost.trailingAnchor constraintEqualToAnchor:trailing.trailingAnchor constant:-spacing]
+    ]];
 
-    spacer.postsFrameChangedNotifications = YES;
-    [NSNotificationCenter.defaultCenter addObserver:self
-                                           selector:@selector(updatePlaybackRateButtonVisibility:)
-                                               name:NSViewFrameDidChangeNotification
-                                             object:spacer];
-    [self updatePlaybackRateButtonVisibility:nil];
+    for (NSView * const spacer in @[leading, trailing]) {
+        spacer.postsFrameChangedNotifications = YES;
+        [NSNotificationCenter.defaultCenter addObserver:self
+                                               selector:@selector(updateStandalonePlaybackButtonVisibility:)
+                                                   name:NSViewFrameDidChangeNotification
+                                                 object:spacer];
+    }
+    [self updateStandalonePlaybackButtonVisibility:nil];
 }
 
-- (void)updatePlaybackRateButtonVisibility:(NSNotification *)notification
+- (void)updateStandalonePlaybackButtonVisibility:(NSNotification *)notification
 {
-    NSView * const host = self.playbackRateHost;
-    const CGFloat availableWidth = NSWidth(self.trailingPlaybackSpacer.frame);
-    host.hidden = availableWidth < NSWidth(host.frame) + VLCUIUnits.smallSpacing;
+    const CGFloat spacing = VLCUIUnits.smallSpacing;
+    self.titlesAndChaptersHost.hidden =
+        NSWidth(self.leadingPlaybackSpacer.frame) < NSWidth(self.titlesAndChaptersHost.frame) + spacing;
+    self.playbackRateHost.hidden =
+        NSWidth(self.trailingPlaybackSpacer.frame) < NSWidth(self.playbackRateHost.frame) + spacing;
 }
 
 - (void)setupTransportButtonStack
@@ -793,7 +759,6 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
     }
 
     [self stopAutohideTimer];
-    [self updatePlayQueueToggleState];
     [self updateLibraryControls];
 
     if (self.classic) {
@@ -826,15 +791,6 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
     _playQueueButton.hidden = !displayLibraryControls;
     for (NSLayoutConstraint * const constraint in _playbackTitleButtonConstraints) {
         constraint.active = displayLibraryControls;
-    }
-}
-
-- (void)updatePlayQueueToggleState
-{
-    VLCLibraryWindow * const libraryWindow = (VLCLibraryWindow*)self.view.window;
-    if (libraryWindow != nil && _displayLibraryControls) {
-        const BOOL sidebarCollapsed = libraryWindow.splitViewController.multifunctionSidebarItem.isCollapsed;
-        self.playQueueButton.state = sidebarCollapsed ? NSControlStateValueOff : NSControlStateValueOn;
     }
 }
 
@@ -956,11 +912,11 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
     [window orderOut:window];
     self.retainedWindow = window;
 
-    _voutViewController = [PIPVoutViewController new];
+    VLCPlayerController * const controller = notification.object;
+    _voutViewController = [[PIPVoutViewController alloc] initWithPIPViewController:_pipViewController
+                                                                  playerController:controller];
     _voutViewController.view = [self acquireVideoView];
     NSAssert(_voutViewController.view != nil, @"Vout view should not be nil");
-    VLCPlayerController * const controller = notification.object;
-    _pipViewController.playing = controller.playerState == VLC_PLAYER_STATE_PLAYING;
     
     VLCInputItem * const item = controller.currentMedia;
     input_item_t * const p_input = item.vlcInputItem;
@@ -1013,7 +969,7 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
 {
     VLCLibraryWindow * const libraryWindow = (VLCLibraryWindow*)self.view.window;
     if (libraryWindow != nil) {
-        [libraryWindow.splitViewController toggleMultifunctionSidebar:self];
+        [libraryWindow.splitViewController togglePlayQueueSidebar:self];
     }
 }
 
@@ -1145,6 +1101,14 @@ static void VLCConfigurePlaybackGlassView(NSGlassEffectView *glass, NSView *cont
         [controller resume];
     } else {
         [controller start];
+    }
+}
+
+- (void)pipAction:(PIPViewController *)pip skipInterval:(NSTimeInterval)interval
+{
+    VLCPlayerController * const controller = VLCMain.sharedInstance.playQueueController.playerController;
+    if (controller.seekable) {
+        [controller jumpByTime:vlc_tick_from_sec(interval)];
     }
 }
 

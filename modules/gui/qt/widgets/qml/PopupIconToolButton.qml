@@ -40,7 +40,7 @@ Widgets.IconToolButton {
 
     // Settings
 
-    color: (popup.visible) ? control.colorContext.accent : control.colorContext.fg.primary
+    color: (popup.visible) ? Theme.accent : Theme.fg.primary
 
     // FIXME: We can't use upItem because a Popup is not an Item.
     Navigation.upAction: function() {
@@ -58,12 +58,24 @@ Widgets.IconToolButton {
 
     // Events
 
-    onClicked: popup.visible ? popup.close() : popup.open()
+    property int _popupFocusReason: Qt.OtherFocusReason
+
+    onClicked: {
+        if (popup.visible) {
+            popup.close()
+        } else {
+            _popupFocusReason = focusReason
+            popup.open()
+        }
+    }
 
     // Children
 
     T.Popup {
         id: popup
+
+        // popups inherit from their window, follow the button
+        Theme.palette: control.Theme.palette
 
         implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                                 implicitContentWidth + leftPadding + rightPadding)
@@ -93,21 +105,18 @@ Widgets.IconToolButton {
         onClosed: {
             control.requestLockUnlockAutoHide(false)
 
-            control.forceActiveFocus()
+            Helpers.enforceFocus(control, control._popupFocusReason)
 
             control.menuOpened(null)
         }
 
         background: Rectangle {
-            ColorContext {
-                id: popupTheme
-                colorSet: ColorContext.Window
-            }
+            Theme.colorSet: Theme.Window
 
             radius: VLCStyle.dp(8, VLCStyle.scale)
 
             // NOTE: The opacity should be stronger on a light background for readability.
-            color: popupTheme.bg.primary.alpha(popupTheme.palette.isDark ? 0.8 : 0.96)
+            color: Theme.bg.primary.alpha(Theme.palette?.isDark ? 0.8 : 0.96)
         }
     }
 

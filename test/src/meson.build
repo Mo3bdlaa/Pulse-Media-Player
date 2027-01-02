@@ -19,6 +19,13 @@ vlc_tests += {
 }
 
 vlc_tests += {
+    'name' : 'test_src_misc_ureduce',
+    'sources' : files('misc/ureduce.c'),
+    'suite' : ['src', 'test_src'],
+    'link_with' : [libvlc, libvlccore],
+}
+
+vlc_tests += {
     'name' : 'test_src_misc_viewpoint',
     'sources' : files('misc/viewpoint.c'),
     'suite' : ['src', 'test_src'],
@@ -109,12 +116,27 @@ vlc_tests += {
     'link_with' : [libvlc, libvlccore],
 }
 
+# The test needs its static module, not supported with dynamic plugins on Windows
+if get_option('videolan_manager') and host_system != 'windows'
+vlc_tests += {
+    'name' : 'test_src_input_vlm',
+    'sources' : files('input/vlm.c'),
+    'suite' : ['src', 'test_src'],
+    'link_with' : [libvlc, libvlccore],
+}
+endif
+
+thumbnail_modules = ['demux_mock', 'rawvideo']
+if have_external_preparser
+    thumbnail_modules += 'preparserserializer_json'
+endif
+
 vlc_tests += {
     'name' : 'test_src_preparser_thumbnail',
     'sources' : files('preparser/thumbnail.c'),
     'suite' : ['src', 'test_src'],
     'link_with' : [libvlc, libvlccore],
-    'module_depends' : ['demux_mock', 'rawvideo']
+    'module_depends' : thumbnail_modules
 }
 
 vlc_tests += {
@@ -122,7 +144,7 @@ vlc_tests += {
     'sources' : files('preparser/thumbnail_to_files.c'),
     'suite' : ['src', 'test_src'],
     'link_with' : [libvlc, libvlccore],
-    'module_depends' : ['demux_mock', 'rawvideo']
+    'module_depends' : thumbnail_modules
 }
 
 vlc_tests += {
@@ -291,6 +313,14 @@ vlc_tests += {
     'module_depends' : vlc_plugins_targets.keys()
 }
 
+# Test with the Teletext decoder that is built
+teletext_test_args = []
+if vlc_plugins_targets.has_key('zvbi')
+    teletext_test_args += '-DZVBI_COMPILED=1'
+elif vlc_plugins_targets.has_key('telx')
+    teletext_test_args += '-DTELX_COMPILED=1'
+endif
+
 vlc_tests += {
     'name' : 'test_src_player_teletext',
     'sources' : files(
@@ -299,7 +329,7 @@ vlc_tests += {
         'player/teletext.c'),
     'suite' : ['src', 'test_src'],
     'link_with' : [libvlc, libvlccore],
-    'c_args' : use_zvbi ? ['-DZVBI_COMPILED=1'] : [],
+    'c_args' : teletext_test_args,
     'module_depends' : vlc_plugins_targets.keys()
 }
 
@@ -353,7 +383,8 @@ vlc_tests += {
     'sources' : files(
         'video_output/video_output.c',
         'video_output/video_output.h',
-        'video_output/video_output_scenarios.c'),
+        'video_output/video_output_scenarios.c',
+        'video_output/video_output_spu.c'),
     'suite' : ['src', 'test_src'],
     'link_with' : [libvlc, libvlccore],
     'module_depends' : vlc_plugins_targets.keys()

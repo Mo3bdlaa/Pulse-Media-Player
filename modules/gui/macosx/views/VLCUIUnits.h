@@ -139,6 +139,7 @@ extern NSString * const VLCLibraryCollectionViewItemAdjustmentKey;
 @property (class, readonly) const CGFloat librarySplitViewMainViewMinimumWidth;
 @property (class, readonly) const CGFloat libraryWindowNavSidebarMinWidth;
 @property (class, readonly) const CGFloat libraryWindowNavSidebarMaxWidth;
+@property (class, readonly) const CGFloat libraryWindowPlayQueueSidebarMinWidth;
 @property (class, readonly) const CGFloat libraryWindowPlayQueueSidebarMaxWidth;
 
 @property (class, readonly) const CGFloat largePlaybackControlButtonSize;
@@ -148,9 +149,9 @@ extern NSString * const VLCLibraryCollectionViewItemAdjustmentKey;
 @property (class, readonly) const CGFloat playbackSettingsPopoverControlColumnWidth;
 @property (class, readonly) const CGFloat playbackSettingsPopoverMinimumContentWidth;
 
-@property (class, readonly) const CGFloat bookmarksPopoverRowHeight;
-@property (class, readonly) const CGFloat bookmarksPopoverNameColumnWidth;
-@property (class, readonly) const CGFloat bookmarksPopoverTimeColumnWidth;
+@property (class, readonly) const CGFloat playbackPopoverRowHeight;
+@property (class, readonly) const CGFloat playbackPopoverNameColumnWidth;
+@property (class, readonly) const CGFloat playbackPopoverTimeColumnWidth;
 
 @property (class, readonly) const CGFloat sliderTickThickness;
 

@@ -44,6 +44,11 @@ libvlccore_deps = [
 ]
 
 vlccore_cargs = [ '-DMODULE_STRING="core"', '-DHAVE_DYNAMIC_PLUGINS' ]
+
+if have_dbus
+    vlccore_cargs += '-DHAVE_DBUS'
+    libvlccore_deps += dbus_dep
+endif
 libvlccore_link_args = []
 
 if host_system == 'darwin'
@@ -328,6 +333,10 @@ if get_option('videolan_manager')
     libvlccore_sources += libvlccore_vlm_sources
 endif
 
+# The external preparser needs to spawn processes, and its program is built
+# with the VLC one
+have_external_preparser = false
+
 if host_system == 'darwin'
     libvlccore_sources += [
         'darwin/dirs.m',
@@ -345,7 +354,7 @@ if host_system == 'darwin'
     ]
     if have_osx
         cdata.set('HAVE_VLC_PROCESS_SPAWN', 1)
-        cdata.set('HAVE_VLC_EXTERNAL_PREPARSER', 1)
+        have_external_preparser = get_option('vlc').allowed()
         libvlccore_sources += [
             'posix/spawn.c',
             'posix/process.c',
@@ -353,7 +362,6 @@ if host_system == 'darwin'
     endif
 elif host_system == 'windows'
     cdata.set('HAVE_VLC_PROCESS_SPAWN', 1)
-    cdata.set('HAVE_VLC_EXTERNAL_PREPARSER', 1)
     libvlccore_sources += [
         'win32/dirs-common.c',
         'win32/error.c',
@@ -372,6 +380,7 @@ elif host_system == 'windows'
             'win32/dirs-uap.c',
         ]
     else
+        have_external_preparser = get_option('vlc').allowed()
         libvlccore_sources += [
             'win32/timer.c',
             'win32/dirs.c',
@@ -400,7 +409,7 @@ else
 
     if host_system != 'android'
         cdata.set('HAVE_VLC_PROCESS_SPAWN', 1)
-        cdata.set('HAVE_VLC_EXTERNAL_PREPARSER', 1)
+        have_external_preparser = get_option('vlc').allowed()
         libvlccore_sources += [
             'posix/dirs.c',
             'posix/error.c',
@@ -469,6 +478,10 @@ else
             libvlccore_sources += 'posix/getaddrinfo.c'
         endif
     endif
+endif
+
+if have_external_preparser
+    cdata.set('HAVE_VLC_EXTERNAL_PREPARSER', 1)
 endif
 
 if get_option('update-check').allowed()

@@ -46,6 +46,7 @@
 
 #import "windows/video/VLCAspectRatioRetainingVideoWindow.h"
 #import "windows/video/VLCMainVideoViewController.h"
+#import "windows/video/VLCVideoFullscreenStartup.h"
 #import "windows/video/VLCVoutView.h"
 
 #include <vlc_configuration.h>
@@ -198,7 +199,7 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 
 @interface VLCVideoOutputProvider ()
 {
-    NSMutableDictionary *_voutWindows;
+    NSMutableDictionary<NSValue *, VLCVideoWindowCommon *> *_voutWindows;
     VLCKeyboardBacklightControl *_keyboardBacklight;
 
     NSPoint _topLeftPoint;
@@ -230,7 +231,7 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 
 - (void)dealloc
 {
-    NSArray *keys = [_voutWindows allKeys];
+    NSArray<NSValue *> *keys = [_voutWindows allKeys];
     for (NSValue *key in keys)
         [self removeVoutForDisplay:key];
 
@@ -256,7 +257,7 @@ static int WindowFloatOnTop(vlc_object_t *obj,
     NSRect window_rect = asVideoWallpaper ? screen.frame : mainInstance.libraryWindow.frame;
     NSUInteger mask = withWindowDecorations ? NSWindowStyleMaskBorderless | NSWindowStyleMaskResizable : NSWindowStyleMaskBorderless;
 
-    VLCVideoWindowCommon *newVideoWindow = [[VLCVideoWindowCommon alloc] initWithContentRect:window_rect styleMask:mask backing:NSBackingStoreBuffered defer:YES];
+    VLCVideoWindowCommon *newVideoWindow = [[VLCAspectRatioRetainingVideoWindow alloc] initWithContentRect:window_rect styleMask:mask backing:NSBackingStoreBuffered defer:YES];
     newVideoWindow.delegate = newVideoWindow;
     newVideoWindow.releasedWhenClosed = NO;
 
@@ -361,13 +362,12 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 - (void)setupWindowOriginForVideoWindow:(VLCVideoWindowCommon *)videoWindow
                              atPosition:(NSRect)videoViewPosition
 {
-    NSRect window_rect = [videoWindow frame];
-    if (videoViewPosition.origin.x > 0.)
-        window_rect.origin.x = videoViewPosition.origin.x;
-    if (videoViewPosition.origin.y > 0.)
-        window_rect.origin.y = videoViewPosition.origin.y;
+    if (videoViewPosition.origin.x == 0. && videoViewPosition.origin.y == 0.)
+        return;
 
-    [videoWindow setFrame:window_rect display:YES];
+    const NSRect screenFrame = videoWindow.screen.frame;
+    [videoWindow setFrameTopLeftPoint:NSMakePoint(NSMinX(screenFrame) + videoViewPosition.origin.x,
+                                                  NSMaxY(screenFrame) - videoViewPosition.origin.y)];
 }
 
 - (void)cascadeVoutWindowsForVideoWindow:(VLCVideoWindowCommon *)videoWindow
@@ -392,12 +392,12 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 
     // set (only!) window origin if specified
     if (!isEmbedded) {
+        [self setupWindowOriginForVideoWindow:videoWindow
+                                   atPosition:videoViewPosition];
+
         if ([videoWindow isKindOfClass:[VLCAspectRatioRetainingVideoWindow class]]) {
             [(VLCAspectRatioRetainingVideoWindow*)videoWindow setNativeVideoSize:videoViewSize];
         }
-
-        [self setupWindowOriginForVideoWindow:videoWindow
-                                   atPosition:videoViewPosition];
     }
 
     // cascade windows if we have more than one vout
@@ -408,6 +408,14 @@ static int WindowFloatOnTop(vlc_object_t *obj,
     [videoWindow makeKeyAndOrderFront: self];
 }
 
+- (vout_thread_t *)voutThreadForWindow:(vlc_window_t *)p_wnd
+{
+    vlc_object_t *obj = vlc_object_parent(p_wnd);
+    while (obj != NULL && strcmp(vlc_object_typename(obj), "video output") != 0)
+        obj = vlc_object_parent(obj);
+    return (vout_thread_t *)obj;
+}
+
 - (void)setupVideoOutputForVideoWindow:(VLCVideoWindowCommon *)videoWindow
                          withVlcWindow:(vlc_window_t *)p_wnd
 {
@@ -415,9 +423,11 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 
     videoWindow.alphaValue = config_GetFloat("macosx-opaqueness");
     [_voutWindows setObject:videoWindow forKey:[NSValue valueWithPointer:p_wnd]];
-    vout_thread_t * const p_vout = (vout_thread_t *)vlc_object_parent(p_wnd);
-    var_AddCallback(p_vout, "video-on-top", WindowFloatOnTop, (__bridge void *)videoWindow);
-    voutView.voutThread = p_vout;
+    vout_thread_t * const p_vout = [self voutThreadForWindow:p_wnd];
+    if (p_vout) {
+        var_AddCallback(p_vout, "video-on-top", WindowFloatOnTop, (__bridge void *)videoWindow);
+        voutView.voutThread = p_vout;
+    }
     voutView.voutWindow = p_wnd;
     videoWindow.hasActiveVideo = YES;
     if (videoWindow.class == VLCLibraryWindow.class)
@@ -432,18 +442,23 @@ static int WindowFloatOnTop(vlc_object_t *obj,
     // TODO: find a cleaner way for "start in fullscreen"
     // Start in fs, because either prefs settings, or fullscreen button was pressed before
     /* detect the video-splitter and prevent starts in fullscreen if it is enabled */
-    char *psz_splitter = var_GetString(voutView.voutThread, "video-splitter");
+    vout_thread_t * const p_vout = [self voutThreadForWindow:p_wnd];
+    char *psz_splitter = p_vout ? var_GetString(p_vout, "video-splitter") : NULL;
     BOOL b_have_splitter = psz_splitter != NULL && strcmp(psz_splitter, "none");
     free(psz_splitter);
 
     BOOL multipleVoutWindows = _voutWindows.count > 0;
     BOOL videoWallpaper = var_InheritBool(getIntf(), "video-wallpaper") && !multipleVoutWindows;
 
-    if (!videoWallpaper && !b_have_splitter && (var_InheritBool(getIntf(), "fullscreen") || _playerController.fullscreen)) {
-        // this is not set when we start in fullscreen because of
-        // fullscreen settings in video prefs the second time
+    const VLCVideoFullscreenStartup startup = {
+        .videoWallpaper = videoWallpaper,
+        .hasVideoSplitter = b_have_splitter,
+        .fullscreenPreference = var_InheritBool(getIntf(), "fullscreen"),
+        .playerFullscreen = _playerController.fullscreen,
+    };
+    VLCScheduleFullscreenAtStartup(startup, ^{
         [self setFullscreen:1 forWindow:p_wnd withAnimation:NO];
-    }
+    });
 }
 
 - (VLCVoutView *)setupVoutForWindow:(vlc_window_t *)p_wnd
@@ -476,21 +491,18 @@ static int WindowFloatOnTop(vlc_object_t *obj,
         return;
     }
 
-    vlc_window_t * const p_wnd = (vlc_window_t *)key.pointerValue;
-    if (p_wnd) {
-        vout_thread_t * const p_vout = (vout_thread_t *)vlc_object_parent(p_wnd);
-        if (p_vout) {
-            var_DelCallback(p_vout, "video-on-top", WindowFloatOnTop, (__bridge void *)videoWindow);
-        } else {
-            msg_Warn(getIntf(),
-                     "Could not get p_vout to unregister WindowFloatOnTop callback for window %p",
-                     p_wnd);
-        }
+    VLCVoutView * const voutView = videoWindow.videoViewController.voutView;
+    vout_thread_t * const p_vout = voutView.voutThread;
+    if (p_vout) {
+        var_DelCallback(p_vout, "video-on-top", WindowFloatOnTop, (__bridge void *)videoWindow);
+        vout_Release(p_vout);
     } else {
-        msg_Warn(getIntf(), "Could not get p_wnd from key to unregister WindowFloatOnTop callback");
+        msg_Warn(getIntf(),
+                 "Could not get p_vout to unregister WindowFloatOnTop callback for window %p",
+                 key.pointerValue);
     }
 
-    [videoWindow.videoViewController.voutView releaseVoutThread];
+    [voutView releaseVoutThread];
 
     // set active video to no BEFORE closing the window and exiting fullscreen
     // (avoid stopping playback due to NSWindowWillCloseNotification, preserving fullscreen state)
@@ -642,6 +654,14 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 
 - (void)setFullscreen:(int)i_full forWindow:(vlc_window_t *)p_wnd withAnimation:(BOOL)b_animation
 {
+    VLCVideoWindowCommon *o_current_window = nil;
+    if (p_wnd) {
+        // WindowEnable reapplies the fullscreen configuration after registering the window.
+        o_current_window = _voutWindows[[NSValue valueWithPointer:p_wnd]];
+        if (!o_current_window)
+            return;
+    }
+
     intf_thread_t *p_intf = getIntf();
     BOOL b_nativeFullscreenMode = var_InheritBool(getIntf(), "macosx-nativefullscreenmode");
     BOOL b_fullscreen = i_full != 0;
@@ -655,11 +675,6 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 
     if (!_playerController.fullscreen != !b_fullscreen) {
         _playerController.fullscreen = b_fullscreen;
-    }
-
-    VLCVideoWindowCommon *o_current_window = nil;
-    if (p_wnd) {
-        o_current_window = [_voutWindows objectForKey:[NSValue valueWithPointer:p_wnd]];
     }
 
     if (b_nativeFullscreenMode) {
@@ -725,7 +740,7 @@ static int WindowFloatOnTop(vlc_object_t *obj,
 #pragma mark -
 #pragma mark Property methods
 
-- (NSDictionary *)voutWindows
+- (NSDictionary<NSValue *, VLCVideoWindowCommon *> *)voutWindows
 {
     return _voutWindows.copy;
 }

@@ -47,6 +47,7 @@ static inline void getMediaSourcesForCategory(NSMutableArray <VLCMediaSource *> 
         }
 
         VLCMediaSource *const mediaSource = [[VLCMediaSource alloc] initWithMediaSource:p_mediaSource andPreparser:p_preparser forCategory:category];
+        vlc_media_source_Release(p_mediaSource);
         [outputArray addObject:mediaSource];
     }
 
@@ -65,7 +66,7 @@ static inline void getMediaSourcesForCategory(NSMutableArray <VLCMediaSource *> 
         return @[];
     }
 
-    NSMutableArray *mutableArray = [[NSMutableArray alloc] initWithCapacity:32]; // A sane default
+    NSMutableArray<VLCMediaSource *> * const mutableArray = [[NSMutableArray alloc] initWithCapacity:32]; // A sane default
 
     getMediaSourcesForCategory(mutableArray, p_preparser, p_sourceProvider, category);
 

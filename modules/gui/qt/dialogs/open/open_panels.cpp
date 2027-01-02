@@ -540,7 +540,7 @@ void DiscOpenPanel::updateButtons()
             setDrive( psz_dvddiscpath );
             m_discType = BRD;
             const auto bm = "bluray-menu";
-            if( var_Type( p_intf, bm ) )
+            if( config_GetType( bm ) != 0 )
             {
                 ui.dvdsimple->setChecked( !var_InheritBool( p_intf, bm ) );
             }
@@ -766,21 +766,17 @@ void NetOpenPanel::updateMRL()
 
     emit methodChanged( qfu( "network-caching" ) );
 
-    QStringList qsl;
-    if( url.isEmpty() )
-        return;
-
     if( url.contains( QLatin1String( "://" ) ) )
     {
         char *uri = vlc_uri_fixup( qtu( url ) );
-        if( uri == NULL )
-            return;
-        url = qfu(uri);
+        if( uri != nullptr )
+            url = qfu( uri );
+        else
+            url.clear();
         free( uri );
     }
 
-    qsl << url;
-    emit mrlUpdated( qsl, "" );
+    emit mrlUpdated( url.isEmpty() ? QStringList{} : QStringList{ url }, "" );
 }
 
 void NetOpenPanel::clearHistory()
